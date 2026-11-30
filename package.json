@@ -1,13 +1,15 @@
 {
   "name": "d1-project-intake",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Modul Registrasi Proyek dan Project Intake - ERP PT Anaheim Nimbus Universal",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "node scripts/seed.js",
     "db:studio": "prisma studio",
+    "test": "node tests/run-tests.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {
