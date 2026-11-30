@@ -1,14 +1,15 @@
+// src/mockService.js
 const express = require('express');
 const router = express.Router();
 const prisma = require('./prisma');
 const asyncHandler = require('./asyncHandler');
+const { encodeDemoToken, normalizeRole } = require('./middleware/authContext');
 
 // Basis URL Layanan Hulu dari variabel lingkungan
 const F1_BASE = process.env.F1_API_URL || 'http://localhost:4100';
 const F2_BASE = process.env.F2_API_URL || 'http://localhost:8080';
 const F6_BASE = process.env.F6_API_URL || 'http://localhost:8000';
 
-// Helper Fetch dengan Timeout
 async function fetchWithTimeout(resource, options = {}, timeout = 2500) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
@@ -26,127 +27,230 @@ async function fetchWithTimeout(resource, options = {}, timeout = 2500) {
 }
 
 // ============================================================================
-// DATA FALLBACK LOKAL D1 (DIGUNAKAN SAAT F1/F2/F6 LURING)
+// DATA FALLBACK / DEMO LOKAL D1 (DIGUNAKAN SAAT F1/F2/F6 LURING ATAU MODE DEMO)
 // ============================================================================
 
-// 1. Fallback Akun AM F1
 const FALLBACK_AM_USER = {
-  akunId: "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+  akunId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
   employeeId: null,
-  namaLengkap: "Fikri Lazuardi Fadilla (AM)",
-  email: "fikri.lazuardi@anaheimnimbus.co.id",
-  peran: "AM",
-  roleCode: "AM"
+  namaLengkap: 'Fikri Lazuardi Fadilla (AM)',
+  email: 'fikri.lazuardi@anaheimnimbus.co.id',
+  peran: 'AM',
+  roleCode: 'AM'
 };
 
-// 2. Fallback Daftar SDM / PM F2
 const FALLBACK_EMPLOYEES = [
   {
-    employeeId: "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
-    nomorPegawai: "SDM-D1-001",
-    namaLengkap: "Haekal Khadafy",
-    namaJabatan: "Project Manager",
-    statusKerja: "karyawan"
+    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01',
+    nomorPegawai: 'SDM-D1-001',
+    namaLengkap: 'Haekal Khadafy',
+    namaJabatan: 'Project Manager',
+    statusKerja: 'karyawan'
   },
   {
-    employeeId: "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
-    nomorPegawai: "SDM-D1-002",
-    namaLengkap: "Rama Sadea Putra",
-    namaJabatan: "Project Manager",
-    statusKerja: "karyawan"
+    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a02',
+    nomorPegawai: 'SDM-D1-002',
+    namaLengkap: 'Rama Sadea Putra',
+    namaJabatan: 'Project Manager',
+    statusKerja: 'karyawan'
   },
   {
-    employeeId: "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03",
-    nomorPegawai: "SDM-D1-003",
-    namaLengkap: "Muhammad Yafi Nasrulloh",
-    namaJabatan: "Project Manager",
-    statusKerja: "karyawan"
+    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a03',
+    nomorPegawai: 'SDM-D1-003',
+    namaLengkap: 'Muhammad Yafi Nasrulloh',
+    namaJabatan: 'Project Manager',
+    statusKerja: 'karyawan'
   },
   {
-    employeeId: "01929b4a-5f10-7a22-9d44-3c8f1b2e7a04",
-    nomorPegawai: "SDM-D1-004",
-    namaLengkap: "Fadhilah Aditya Ahmad",
-    namaJabatan: "Project Manager",
-    statusKerja: "karyawan"
+    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a04',
+    nomorPegawai: 'SDM-D1-004',
+    namaLengkap: 'Fadhilah Aditya Ahmad',
+    namaJabatan: 'Project Manager',
+    statusKerja: 'karyawan'
   },
   {
-    employeeId: "01929b4a-5f10-7a22-9d44-3c8f1b2e7a05",
-    nomorPegawai: "SDM-D1-005",
-    namaLengkap: "Nayara Christony Paul Barriga",
-    namaJabatan: "Project Manager",
-    statusKerja: "karyawan"
+    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a05',
+    nomorPegawai: 'SDM-D1-005',
+    namaLengkap: 'Nayara Christony Paul Barriga',
+    namaJabatan: 'Project Manager',
+    statusKerja: 'karyawan'
   }
 ];
 
-// 3. Fallback Klien F6
 const FALLBACK_CLIENTS = [
-  { clientId: "PTFIKRI", code: "PTFIKRI", name: "PT Fikri Solusi Mandiri", status: "Aktif" },
-  { clientId: "PTHAEKAL", code: "PTHAEKAL", name: "PT Haekal Kreasi Nusantara", status: "Aktif" },
-  { clientId: "PTYAFI", code: "PTYAFI", name: "PT Yafi Digital Dinamika", status: "Aktif" },
-  { clientId: "PTRAMA", code: "PTRAMA", name: "PT Rama Teknologi Terpadu", status: "Aktif" }
+  { clientId: 'PTFIKRI', code: 'PTFIKRI', name: 'PT Fikri Solusi Mandiri', status: 'Aktif' },
+  { clientId: 'PTHAEKAL', code: 'PTHAEKAL', name: 'PT Haekal Kreasi Nusantara', status: 'Aktif' },
+  { clientId: 'PTYAFI', code: 'PTYAFI', name: 'PT Yafi Digital Dinamika', status: 'Aktif' },
+  { clientId: 'PTRAMA', code: 'PTRAMA', name: 'PT Rama Teknologi Terpadu', status: 'Aktif' }
 ];
 
 // ============================================================================
-// ROUTE ADAPTER F1: AUTHENTICATION
+// 1A. ROUTE ADAPTER F1: LOGIN AUTENTIKASI NYATA (JWT F-1)
 // ============================================================================
 router.post('/auth/login', asyncHandler(async (req, res) => {
-  const { email, password, emailOrUsername } = req.body;
-  const usernameOrEmail = emailOrUsername || email || 'account.manager';
+  const { email, password, emailOrUsername, strictF1 } = req.body || {};
+  const usernameOrEmail = String(emailOrUsername || email || '').trim();
 
-  // 1. Teruskan autentikasi ke peladen F1 jika aktif
+  if (!usernameOrEmail || !password) {
+    return res.status(400).json({
+      code: 'VALIDATION_ERROR',
+      message: 'emailOrUsername dan password wajib diisi untuk login layanan F-1.',
+      correlationId: req.correlationId
+    });
+  }
+
   try {
     const extRes = await fetchWithTimeout(`${F1_BASE}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Correlation-Id': req.correlationId
+      },
       body: JSON.stringify({
         emailOrUsername: usernameOrEmail,
-        password: password || 'Password123!'
+        password
       })
     }, 2500);
 
-    if (extRes.ok) {
-      const data = await extRes.json();
-      console.log(`[D1 Integrasi] Berhasil terhubung via peladen F1 (${usernameOrEmail})`);
+    const data = await extRes.json().catch(() => ({}));
 
-      // Tentukan nama resmi AM saat F1 online
+    if (extRes.ok) {
+      console.log(`[D1 Integrasi] ✓ Login sukses via peladen F-1 nyata (${usernameOrEmail}) [${req.correlationId}]`);
+
       let displayName = data.username || usernameOrEmail;
       if (usernameOrEmail.includes('account.manager') || usernameOrEmail.includes('accountmanager')) {
         displayName = 'Account Manager';
       }
 
-      return res.json({
+      const mappedRole = normalizeRole(data.roleCode || 'AM');
+
+      return res.status(200).json({
         token: data.accessToken,
         accessToken: data.accessToken,
         tokenType: data.tokenType || 'Bearer',
         expiresIn: data.expiresIn || 3600,
+        authMode: 'F1_LIVE_API',
+        isDemo: false,
+        source: 'F1_LIVE_API',
         user: {
           akunId: data.accountId,
           employeeId: data.employeeId || null,
           namaLengkap: displayName,
-          email: usernameOrEmail,
-          peran: 'AM',
-          roleCode: data.roleCode || 'AM'
+          email: data.email || usernameOrEmail,
+          peran: mappedRole,
+          roleCode: data.roleCode || mappedRole
         },
-        source: 'F1_LIVE_API'
+        correlationId: req.correlationId
       });
     }
+
+    // F-1 ONLINE tetapi menolak kredensial (401/403/400): JANGAN jatuh ke fallback demo!
+    console.warn(`[D1 Integrasi] ✕ F-1 menolak login (${usernameOrEmail}) - HTTP ${extRes.status} [${req.correlationId}]`);
+    return res.status(extRes.status).json({
+      code: data.code || 'F1_AUTH_REJECTED',
+      message: data.message || 'Kredensial ditolak oleh layanan autentikasi F-1.',
+      authMode: 'F1_LIVE_API',
+      source: 'F1_LIVE_API',
+      correlationId: req.correlationId
+    });
   } catch (err) {
-    console.warn(`[D1 Integrasi] Server F1 offline (${err.message}). Mengaktifkan fallback lokal.`);
+    console.warn(`[D1 Integrasi] Server F-1 tidak terjangkau (${err.message}).`);
+    if (strictF1 === true) {
+      return res.status(503).json({
+        code: 'F1_SERVICE_UNAVAILABLE',
+        message: `Layanan F-1 (${F1_BASE}) sedang luring. Gunakan Mode Demo Lokal secara eksplisit bila hanya ingin simulasi.`,
+        correlationId: req.correlationId
+      });
+    }
   }
 
-  // 2. Fallback lokal saat server F1 mati (Mode Mandiri Kelompok D1)
-  return res.json({
-    token: 'mock-jwt-token-f1-account-manager-2026',
-    accessToken: 'mock-jwt-token-f1-account-manager-2026',
+  // Fallback lokal hanya ketika peladen F-1 benar-benar offline
+  const fallbackToken = encodeDemoToken(FALLBACK_AM_USER);
+  return res.status(200).json({
+    token: fallbackToken,
+    accessToken: fallbackToken,
     tokenType: 'Bearer',
     expiresIn: 3600,
+    authMode: 'LOCAL_FALLBACK_D1',
+    isDemo: true,
+    source: 'LOCAL_FALLBACK_D1',
+    warning: 'Peladen F-1 sedang luring; sesi berjalan pada Mode Fallback Lokal D-1.',
     user: FALLBACK_AM_USER,
-    source: 'LOCAL_FALLBACK_D1'
+    correlationId: req.correlationId
   });
 }));
 
 // ============================================================================
-// ROUTE ADAPTER F2: REFERENSI SDM / PM
+// 1B. ROUTE KHUSUS SWITCH AKUN DEMO LOKAL (TERPISAH DARI LOGIN F-1)
+// ============================================================================
+router.post('/auth/demo-switch', asyncHandler(async (req, res) => {
+  const { role = 'AM', akunId, employeeId, namaLengkap, email } = req.body || {};
+  const normalized = normalizeRole(role);
+
+  if (!['AM', 'PM'].includes(normalized)) {
+    return res.status(400).json({
+      code: 'INVALID_DEMO_ROLE',
+      message: 'Peran demo yang didukung hanya AM atau PM.',
+      correlationId: req.correlationId
+    });
+  }
+
+  let demoUser;
+  if (normalized === 'AM') {
+    demoUser = {
+      ...FALLBACK_AM_USER,
+      akunId: akunId || FALLBACK_AM_USER.akunId,
+      namaLengkap: namaLengkap || FALLBACK_AM_USER.namaLengkap,
+      email: email || FALLBACK_AM_USER.email,
+      peran: 'AM',
+      roleCode: 'AM'
+    };
+  } else {
+    const matchedPm =
+      FALLBACK_EMPLOYEES.find(e => e.employeeId === employeeId || e.namaLengkap === namaLengkap) ||
+      FALLBACK_EMPLOYEES[0];
+    demoUser = {
+      akunId: akunId || employeeId || matchedPm.employeeId,
+      employeeId: employeeId || matchedPm.employeeId,
+      namaLengkap: namaLengkap || matchedPm.namaLengkap,
+      email: email || `${(namaLengkap || matchedPm.namaLengkap).toLowerCase().replace(/\s+/g, '.')}@anaheim.local`,
+      peran: 'PM',
+      roleCode: 'PM'
+    };
+  }
+
+  const demoToken = encodeDemoToken(demoUser);
+  console.log(`[D1 Demo Switch] Beralih ke akun demo lokal: ${demoUser.peran} (${demoUser.namaLengkap}) [${req.correlationId}]`);
+
+  return res.status(200).json({
+    token: demoToken,
+    accessToken: demoToken,
+    tokenType: 'Bearer',
+    expiresIn: 3600,
+    authMode: 'DEMO_LOCAL',
+    isDemo: true,
+    source: 'DEMO_LOCAL_D1',
+    user: demoUser,
+    correlationId: req.correlationId
+  });
+}));
+
+// ============================================================================
+// 1C. CEK STATUS SESI & MODE AUTENTIKASI AKTIF
+// ============================================================================
+router.get('/auth/session', (req, res) => {
+  return res.status(200).json({
+    authenticated: Boolean(req.actor),
+    authMode: req.authMode,
+    isDemo: req.authMode === 'DEMO_LOCAL' || req.authMode === 'LOCAL_FALLBACK_D1',
+    actor: req.actor,
+    tokenMasked: req.tokenMasked,
+    correlationId: req.correlationId
+  });
+});
+
+// ============================================================================
+// 2. ROUTE ADAPTER F2: REFERENSI SDM / PM
 // ============================================================================
 const handleF2Employees = asyncHandler(async (req, res) => {
   try {
@@ -154,7 +258,8 @@ const handleF2Employees = asyncHandler(async (req, res) => {
       method: 'GET',
       headers: {
         'Authorization': 'Bearer token-coo',
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-Correlation-Id': req.correlationId
       }
     }, 2500);
 
@@ -162,7 +267,7 @@ const handleF2Employees = asyncHandler(async (req, res) => {
       const result = await extRes.json();
       const rawItems = result.items || result.data || [];
       if (Array.isArray(rawItems) && rawItems.length > 0) {
-        console.log(`[D1 Integrasi] Berhasil terhubung via peladen F2 ${rawItems.length}`);
+        console.log(`[D1 Integrasi] Berhasil terhubung via peladen F2 (${rawItems.length} data)`);
         const items = rawItems.map(emp => ({
           employeeId: emp.employeeId,
           nomorPegawai: emp.nomorPegawai || '',
@@ -170,18 +275,18 @@ const handleF2Employees = asyncHandler(async (req, res) => {
           namaJabatan: emp.namaJabatan || 'Project Manager',
           statusKerja: emp.statusKerja || 'karyawan'
         }));
-        return res.json({ items, data: items, source: 'F2_LIVE_API' });
+        return res.json({ items, data: items, source: 'F2_LIVE_API', correlationId: req.correlationId });
       }
     }
   } catch (err) {
     console.warn(`[D1 Integrasi] Server F2 offline (${err.message}). Mengaktifkan fallback lokal.`);
   }
 
-  // Fallback F2 lokal
   return res.json({
     items: FALLBACK_EMPLOYEES,
     data: FALLBACK_EMPLOYEES,
-    source: 'LOCAL_FALLBACK_D1'
+    source: 'LOCAL_FALLBACK_D1',
+    correlationId: req.correlationId
   });
 });
 
@@ -190,7 +295,7 @@ router.get('/sdm', handleF2Employees);
 router.get('/employees', handleF2Employees);
 
 // ============================================================================
-// ROUTE ADAPTER F6: MASTER KLIEN
+// 3. ROUTE ADAPTER F6: MASTER KLIEN
 // ============================================================================
 router.get('/clients', asyncHandler(async (req, res) => {
   let standardClients = FALLBACK_CLIENTS;
@@ -199,13 +304,16 @@ router.get('/clients', asyncHandler(async (req, res) => {
   try {
     const extRes = await fetchWithTimeout(`${F6_BASE}/api/v1/clients?status=active`, {
       method: 'GET',
-      headers: { 'Accept': 'application/json' }
+      headers: {
+        'Accept': 'application/json',
+        'X-Correlation-Id': req.correlationId
+      }
     }, 2500);
 
     if (extRes.ok) {
       const result = await extRes.json();
       const rawClients = result.data || result.items || [];
-      
+
       if (Array.isArray(rawClients) && rawClients.length > 0) {
         standardClients = rawClients.map(c => ({
           clientId: c.code || c.id || c.clientId,
@@ -215,14 +323,13 @@ router.get('/clients', asyncHandler(async (req, res) => {
           source: 'F6_CRM'
         }));
         source = 'F6_LIVE_API';
-        console.log(`[D1 Integrasi] Berhasil terhubung via peladen F6 ${standardClients.length}`);
+        console.log(`[D1 Integrasi] Berhasil terhubung via peladen F6 (${standardClients.length} data)`);
       }
     }
   } catch (err) {
     console.warn(`[D1 Integrasi] Server F6 offline (${err.message}). Mengaktifkan fallback lokal.`);
   }
 
-  // Gabungkan dengan Temporary Client lokal jika ada (ENT-K01-04)
   const tempClients = await prisma.temporaryClient.findMany({
     orderBy: { createdAt: 'desc' }
   });
@@ -239,7 +346,8 @@ router.get('/clients', asyncHandler(async (req, res) => {
     data: combined,
     items: combined,
     meta: { page: 1, limit: 50, total: combined.length },
-    source: source
+    source,
+    correlationId: req.correlationId
   });
 }));
 
