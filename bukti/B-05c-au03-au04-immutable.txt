@@ -1,0 +1,209 @@
+=== B-05c: BUKTI AU-03 (PENOLAKAN) & AU-04 (AUDIT IMMUTABLE 403) ===
+Code Freeze SHA: a0a2adb9c7d95bd24c48d6272013b34dafc4e950 | Tag: minggu-9-audit-v1.0
+Token AM: demo-local-token:e...[DISAMARKAN] | Token PM: demo-local-token:e...[DISAMARKAN]
+
+--- 1. AM Mencoba Approve Proyek UNDER_REVIEW (403) ---
+Request         : POST /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002/approve (AM)
+HTTP Status     : 403
+X-Correlation-Id: req-f9396cda-077e-4332-bffa-3bda8ff02460
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "FORBIDDEN_ROLE",
+  "message": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+  "details": {
+    "actorRole": "AM",
+    "allowedRoles": [
+      "PM"
+    ]
+  },
+  "correlationId": "req-f9396cda-077e-4332-bffa-3bda8ff02460"
+}
+--- 2. State Proyek Tetap UNDER_REVIEW ---
+Request         : GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002 (PM)
+HTTP Status     : 200
+X-Correlation-Id: req-591ec9ac-8c59-477f-9765-1ce0be4912d2
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+  "canonicalCode": null,
+  "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+  "clientId": "PTHAEKAL",
+  "clientName": "PT Haekal Kreasi Nusantara",
+  "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+  "amName": "Fikri Lazuardi Fadilla",
+  "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+  "pmName": "Rama Sadea Putra",
+  "startDate": "2026-11-01",
+  "targetEndDate": "2027-05-30",
+  "documentsComplete": true,
+  "poReceived": false,
+  "status": "UNDER_REVIEW",
+  "active": false,
+  "createdAt": "2026-10-18T09:15:00.000+07:00",
+  "updatedAt": "2026-10-18T09:15:00.000+07:00"
+}
+--- 3. Log Audit Hanya Mencatat REJECTED (Tanpa SUCCESS Palsu) ---
+Request         : GET /api/v1/audit-logs?objectId=01924b1e-7f32-7a81-9b12-45e8a1234002
+HTTP Status     : 200
+X-Correlation-Id: req-5c74a701-17d3-4f42-a023-979715b7d560
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "data": [
+    {
+      "eventId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e",
+      "auditLogId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e",
+      "timestamp": "2026-12-01T19:24:35.188+07:00",
+      "actor": {
+        "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "name": "Fikri Lazuardi Fadilla (AM)",
+        "role": "AM",
+        "authMode": "DEMO_LOCAL"
+      },
+      "action": "APPROVE_HANDOVER",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "before": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": null,
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "UNDER_REVIEW",
+        "poReceived": false,
+        "documentsComplete": true,
+        "rejectionNotes": null
+      },
+      "after": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": null,
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "UNDER_REVIEW",
+        "poReceived": false,
+        "documentsComplete": true,
+        "rejectionNotes": null
+      },
+      "outcome": "REJECTED",
+      "reason": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+      "details": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+      "correlationId": "req-f9396cda-077e-4332-bffa-3bda8ff02460",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    },
+    {
+      "eventId": "LOG-202602-02",
+      "auditLogId": "LOG-202602-02",
+      "timestamp": "2026-10-18T09:15:00.000+07:00",
+      "actor": {
+        "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "name": "Fikri Lazuardi Fadilla",
+        "role": "AM",
+        "authMode": "SEED_INITIAL"
+      },
+      "action": "HANDOVER",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "before": {
+        "status": "DRAFT"
+      },
+      "after": {
+        "status": "UNDER_REVIEW"
+      },
+      "outcome": "SUCCESS",
+      "reason": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+      "details": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+      "correlationId": "seed-202602-02",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    },
+    {
+      "eventId": "LOG-202602-01",
+      "auditLogId": "LOG-202602-01",
+      "timestamp": "2026-10-18T08:00:00.000+07:00",
+      "actor": {
+        "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "name": "Fikri Lazuardi Fadilla",
+        "role": "AM",
+        "authMode": "SEED_INITIAL"
+      },
+      "action": "CREATE_DRAFT",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "before": null,
+      "after": {
+        "status": "DRAFT",
+        "canonicalCode": null
+      },
+      "outcome": "SUCCESS",
+      "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+      "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+      "correlationId": "seed-202602-01",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 5,
+    "total": 3,
+    "totalPages": 1,
+    "order": "desc"
+  },
+  "correlationId": "req-5c74a701-17d3-4f42-a023-979715b7d560"
+}
+--- 4. Upaya PUT Audit Log Ditolak 403 AUDIT_LOG_IMMUTABLE ---
+Request         : PUT /api/v1/audit-logs/01a23190-6074-7a83-8fc9-e540ef2b1c9e (AM)
+HTTP Status     : 403
+X-Correlation-Id: req-9bff92da-b780-4562-a8f2-dc18f52c7419
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "AUDIT_LOG_IMMUTABLE",
+  "message": "Catatan jejak audit bersifat append-only (hanya baca) dan tidak dapat diubah atau dihapus.",
+  "details": {
+    "method": "PUT",
+    "targetEventId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e"
+  },
+  "correlationId": "req-9bff92da-b780-4562-a8f2-dc18f52c7419"
+}
+--- 5. Upaya DELETE Audit Log Ditolak 403 AUDIT_LOG_IMMUTABLE ---
+Request         : DELETE /api/v1/audit-logs/01a23190-6074-7a83-8fc9-e540ef2b1c9e (AM)
+HTTP Status     : 403
+X-Correlation-Id: req-322f893e-4747-49dc-85e0-ce8e635a8dca
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "AUDIT_LOG_IMMUTABLE",
+  "message": "Catatan jejak audit bersifat append-only (hanya baca) dan tidak dapat diubah atau dihapus.",
+  "details": {
+    "method": "DELETE",
+    "targetEventId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e"
+  },
+  "correlationId": "req-322f893e-4747-49dc-85e0-ce8e635a8dca"
+}

@@ -1,0 +1,662 @@
+{
+  "codeFreezeSha": "a0a2adb9c7d95bd24c48d6272013b34dafc4e950",
+  "tag": "minggu-9-audit-v1.0",
+  "TC06_Batas19KarakterDitolak": {
+    "status": 400,
+    "correlationId": "req-13640f68-4a9c-4fcc-b537-1bc172374590",
+    "body": {
+      "code": "VALIDATION_ERROR",
+      "message": "Catatan penolakan PM wajib diisi minimal 20 karakter",
+      "details": {
+        "field": "notes",
+        "minLength": 20,
+        "actualLength": 19
+      },
+      "correlationId": "req-13640f68-4a9c-4fcc-b537-1bc172374590"
+    }
+  },
+  "AU02_RejectHandover": {
+    "httpStatus": 200,
+    "headerCorrelationId": "req-24299928-1bae-40cf-aeff-b0d857dd66c8",
+    "matchedCorrelationId": true,
+    "matchedEventId": true,
+    "apiResponse": {
+      "message": "Handover dikembalikan ke AM untuk revisi",
+      "idempotentReplay": false,
+      "eventId": "01a23190-470d-7700-823b-c979cdde0dfc",
+      "correlationId": "req-24299928-1bae-40cf-aeff-b0d857dd66c8",
+      "data": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": null,
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "amName": "Fikri Lazuardi Fadilla",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "pmName": "Rama Sadea Putra",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "REVISI_HANDOVER",
+        "poReceived": false,
+        "documentsComplete": true,
+        "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+        "createdAt": "2026-10-18T02:15:00.000Z",
+        "updatedAt": "2026-12-01T12:24:28.687Z",
+        "auditLogs": [
+          {
+            "eventId": "01a23190-470d-7700-823b-c979cdde0dfc",
+            "auditLogId": "01a23190-470d-7700-823b-c979cdde0dfc",
+            "timestamp": "2026-12-01T19:24:28.685+07:00",
+            "actor": {
+              "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+              "name": "Haekal Khadafy",
+              "role": "PM",
+              "authMode": "DEMO_LOCAL"
+            },
+            "action": "REJECT_HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "after": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "REVISI_HANDOVER",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+            },
+            "outcome": "SUCCESS",
+            "reason": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+            "details": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+            "correlationId": "req-24299928-1bae-40cf-aeff-b0d857dd66c8",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01"
+          },
+          {
+            "eventId": "01a23190-4700-7626-aaa0-f6456679f07d",
+            "auditLogId": "01a23190-4700-7626-aaa0-f6456679f07d",
+            "timestamp": "2026-12-01T19:24:28.672+07:00",
+            "actor": {
+              "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+              "name": "Haekal Khadafy",
+              "role": "PM",
+              "authMode": "DEMO_LOCAL"
+            },
+            "action": "REJECT_HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "after": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "outcome": "REJECTED",
+            "reason": "Catatan penolakan PM ditolak (19 karakter; wajib minimal 20 karakter).",
+            "details": "Catatan penolakan PM ditolak (19 karakter; wajib minimal 20 karakter).",
+            "correlationId": "req-13640f68-4a9c-4fcc-b537-1bc172374590",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01"
+          },
+          {
+            "eventId": "LOG-202602-02",
+            "auditLogId": "LOG-202602-02",
+            "timestamp": "2026-10-18T09:15:00.000+07:00",
+            "actor": {
+              "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "name": "Fikri Lazuardi Fadilla",
+              "role": "AM",
+              "authMode": "SEED_INITIAL"
+            },
+            "action": "HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "status": "DRAFT"
+            },
+            "after": {
+              "status": "UNDER_REVIEW"
+            },
+            "outcome": "SUCCESS",
+            "reason": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+            "details": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+            "correlationId": "seed-202602-02",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+          },
+          {
+            "eventId": "LOG-202602-01",
+            "auditLogId": "LOG-202602-01",
+            "timestamp": "2026-10-18T08:00:00.000+07:00",
+            "actor": {
+              "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "name": "Fikri Lazuardi Fadilla",
+              "role": "AM",
+              "authMode": "SEED_INITIAL"
+            },
+            "action": "CREATE_DRAFT",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": null,
+            "after": {
+              "status": "DRAFT",
+              "canonicalCode": null
+            },
+            "outcome": "SUCCESS",
+            "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+            "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+            "correlationId": "seed-202602-01",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+          }
+        ]
+      }
+    },
+    "auditRecord8Elemen": {
+      "eventId": "01a23190-470d-7700-823b-c979cdde0dfc",
+      "auditLogId": "01a23190-470d-7700-823b-c979cdde0dfc",
+      "timestamp": "2026-12-01T19:24:28.685+07:00",
+      "actor": {
+        "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+        "name": "Haekal Khadafy",
+        "role": "PM",
+        "authMode": "DEMO_LOCAL"
+      },
+      "action": "REJECT_HANDOVER",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "before": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": null,
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "UNDER_REVIEW",
+        "poReceived": false,
+        "documentsComplete": true,
+        "rejectionNotes": null
+      },
+      "after": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": null,
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "REVISI_HANDOVER",
+        "poReceived": false,
+        "documentsComplete": true,
+        "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+      },
+      "outcome": "SUCCESS",
+      "reason": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+      "details": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+      "correlationId": "req-24299928-1bae-40cf-aeff-b0d857dd66c8",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    }
+  },
+  "AU01_ApproveHandover": {
+    "httpStatus": 200,
+    "headerCorrelationId": "req-732d8fb6-2b78-47e1-825a-df7a2dbd6325",
+    "matchedCorrelationId": true,
+    "matchedEventId": true,
+    "apiResponse": {
+      "message": "Proyek berhasil disetujui & berstatus REGISTERED",
+      "idempotentReplay": false,
+      "eventId": "01a23190-4729-76a8-afb0-05a5a175cdac",
+      "correlationId": "req-732d8fb6-2b78-47e1-825a-df7a2dbd6325",
+      "data": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": "202602",
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "amName": "Fikri Lazuardi Fadilla",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "pmName": "Rama Sadea Putra",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "REGISTERED",
+        "poReceived": true,
+        "documentsComplete": true,
+        "rejectionNotes": null,
+        "createdAt": "2026-10-18T02:15:00.000Z",
+        "updatedAt": "2026-12-01T12:24:28.715Z",
+        "auditLogs": [
+          {
+            "eventId": "01a23190-4729-76a8-afb0-05a5a175cdac",
+            "auditLogId": "01a23190-4729-76a8-afb0-05a5a175cdac",
+            "timestamp": "2026-12-01T19:24:28.713+07:00",
+            "actor": {
+              "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+              "name": "Haekal Khadafy",
+              "role": "PM",
+              "authMode": "DEMO_LOCAL"
+            },
+            "action": "APPROVE_HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+            },
+            "after": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": "202602",
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "REGISTERED",
+              "poReceived": true,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "outcome": "SUCCESS",
+            "reason": "PM (Haekal Khadafy) menyetujui handover. Kode resmi 202602 diterbitkan (poReceived=true).",
+            "details": "PM (Haekal Khadafy) menyetujui handover. Kode resmi 202602 diterbitkan (poReceived=true).",
+            "correlationId": "req-732d8fb6-2b78-47e1-825a-df7a2dbd6325",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01"
+          },
+          {
+            "eventId": "01a23190-471d-7aba-8ccc-27e4f6c007fb",
+            "auditLogId": "01a23190-471d-7aba-8ccc-27e4f6c007fb",
+            "timestamp": "2026-12-01T19:24:28.701+07:00",
+            "actor": {
+              "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "name": "Fikri Lazuardi Fadilla (AM)",
+              "role": "AM",
+              "authMode": "DEMO_LOCAL"
+            },
+            "action": "HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "REVISI_HANDOVER",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+            },
+            "after": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+            },
+            "outcome": "SUCCESS",
+            "reason": "AM mengajukan berkas handover untuk peninjauan PM. Catatan AM: KAK telah dilengkapi sesuai catatan revisi PM.",
+            "details": "AM mengajukan berkas handover untuk peninjauan PM. Catatan AM: KAK telah dilengkapi sesuai catatan revisi PM.",
+            "correlationId": "req-7a96a8f4-5b0c-4b6f-af2f-0db3804b37bd",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+          },
+          {
+            "eventId": "01a23190-470d-7700-823b-c979cdde0dfc",
+            "auditLogId": "01a23190-470d-7700-823b-c979cdde0dfc",
+            "timestamp": "2026-12-01T19:24:28.685+07:00",
+            "actor": {
+              "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+              "name": "Haekal Khadafy",
+              "role": "PM",
+              "authMode": "DEMO_LOCAL"
+            },
+            "action": "REJECT_HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "after": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "REVISI_HANDOVER",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+            },
+            "outcome": "SUCCESS",
+            "reason": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+            "details": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan.",
+            "correlationId": "req-24299928-1bae-40cf-aeff-b0d857dd66c8",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01"
+          },
+          {
+            "eventId": "01a23190-4700-7626-aaa0-f6456679f07d",
+            "auditLogId": "01a23190-4700-7626-aaa0-f6456679f07d",
+            "timestamp": "2026-12-01T19:24:28.672+07:00",
+            "actor": {
+              "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+              "name": "Haekal Khadafy",
+              "role": "PM",
+              "authMode": "DEMO_LOCAL"
+            },
+            "action": "REJECT_HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "after": {
+              "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+              "canonicalCode": null,
+              "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+              "clientId": "PTHAEKAL",
+              "clientName": "PT Haekal Kreasi Nusantara",
+              "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+              "startDate": "2026-11-01",
+              "targetEndDate": "2027-05-30",
+              "indicativeValue": 1250000000,
+              "status": "UNDER_REVIEW",
+              "poReceived": false,
+              "documentsComplete": true,
+              "rejectionNotes": null
+            },
+            "outcome": "REJECTED",
+            "reason": "Catatan penolakan PM ditolak (19 karakter; wajib minimal 20 karakter).",
+            "details": "Catatan penolakan PM ditolak (19 karakter; wajib minimal 20 karakter).",
+            "correlationId": "req-13640f68-4a9c-4fcc-b537-1bc172374590",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01"
+          },
+          {
+            "eventId": "LOG-202602-02",
+            "auditLogId": "LOG-202602-02",
+            "timestamp": "2026-10-18T09:15:00.000+07:00",
+            "actor": {
+              "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "name": "Fikri Lazuardi Fadilla",
+              "role": "AM",
+              "authMode": "SEED_INITIAL"
+            },
+            "action": "HANDOVER",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": {
+              "status": "DRAFT"
+            },
+            "after": {
+              "status": "UNDER_REVIEW"
+            },
+            "outcome": "SUCCESS",
+            "reason": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+            "details": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+            "correlationId": "seed-202602-02",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+          },
+          {
+            "eventId": "LOG-202602-01",
+            "auditLogId": "LOG-202602-01",
+            "timestamp": "2026-10-18T08:00:00.000+07:00",
+            "actor": {
+              "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+              "name": "Fikri Lazuardi Fadilla",
+              "role": "AM",
+              "authMode": "SEED_INITIAL"
+            },
+            "action": "CREATE_DRAFT",
+            "entityType": "Project",
+            "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "before": null,
+            "after": {
+              "status": "DRAFT",
+              "canonicalCode": null
+            },
+            "outcome": "SUCCESS",
+            "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+            "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+            "correlationId": "seed-202602-01",
+            "idempotencyKey": null,
+            "service": {
+              "name": "d1-project-intake",
+              "version": "0.3.0"
+            },
+            "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+          }
+        ]
+      }
+    },
+    "auditRecord8Elemen": {
+      "eventId": "01a23190-4729-76a8-afb0-05a5a175cdac",
+      "auditLogId": "01a23190-4729-76a8-afb0-05a5a175cdac",
+      "timestamp": "2026-12-01T19:24:28.713+07:00",
+      "actor": {
+        "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+        "name": "Haekal Khadafy",
+        "role": "PM",
+        "authMode": "DEMO_LOCAL"
+      },
+      "action": "APPROVE_HANDOVER",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "before": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": null,
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "UNDER_REVIEW",
+        "poReceived": false,
+        "documentsComplete": true,
+        "rejectionNotes": "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+      },
+      "after": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+        "canonicalCode": "202602",
+        "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+        "clientId": "PTHAEKAL",
+        "clientName": "PT Haekal Kreasi Nusantara",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+        "startDate": "2026-11-01",
+        "targetEndDate": "2027-05-30",
+        "indicativeValue": 1250000000,
+        "status": "REGISTERED",
+        "poReceived": true,
+        "documentsComplete": true,
+        "rejectionNotes": null
+      },
+      "outcome": "SUCCESS",
+      "reason": "PM (Haekal Khadafy) menyetujui handover. Kode resmi 202602 diterbitkan (poReceived=true).",
+      "details": "PM (Haekal Khadafy) menyetujui handover. Kode resmi 202602 diterbitkan (poReceived=true).",
+      "correlationId": "req-732d8fb6-2b78-47e1-825a-df7a2dbd6325",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+SHA Code Freeze : a0a2adb9c7d95bd24c48d6272013b34dafc4e950
+Tag Rilis       : minggu-9-audit-v1.0
+Waktu Eksekusi  : 2026-12-01T19:21:41+07:00
+
+
+> d1-project-intake@0.3.0 test
+> node tests/run-tests.js
+
+==================================================================
+PENGUJIAN OTOMATIS MINGGU 9 — MODUL D-1 PROJECT INTAKE
+==================================================================
+
+[Setup] Mereset basis data fiktif via scripts/seed.js...
+--- 1. Membersihkan tabel lama di SQLite (dev.db) ---
+--- 2. Memeriksa ketersediaan API hulu F2 ---
+[MODE MANDIRI D1] Server F2 offline (fetch failed). Menggunakan daftar PM anggota D1.
+--- 3. Mengisi 4 proyek fiktif & jejak audit lengkap (8 elemen) ---
+✓ Seeding basis data berhasil: 4 proyek + 9 log audit 8 elemen terisi lengkap.
+[Setup] Server uji aktif sementara di http://127.0.0.1:60892/api/v1
+
+[Auth] Cek pemisahan Login F-1 Strict: HTTP 503 (F1_SERVICE_UNAVAILABLE) — bebas silent fallback
+[D1 Demo Switch] Beralih ke akun demo lokal: AM (Fikri Lazuardi Fadilla (AM)) [req-3c63249e-b95a-4343-a78e-2be472832fde]
+[D1 Demo Switch] Beralih ke akun demo lokal: PM (Haekal Khadafy) [req-02ed0075-5ca3-4767-aeb0-cada9255c848]
+[Auth] Token Demo AM tersamar: demo-local-token:e... (DEMO_LOCAL)
+[Auth] Token Demo PM tersamar: demo-local-token:e... (DEMO_LOCAL)
+
+[LULUS] TC-01 (BR-01 - Berhasil): HTTP 201, status=DRAFT, eventId=01a2318d-ef38-7e94-8af0-485e0bc3a2a4, corrId=req-f72d9683-3880-4b67-a97f-b62d1b919c87
+[LULUS] TC-02 (BR-01 - Ditolak): Tanggal terbalik=400, nama 4 kar=400, peran PM=403 (corrId=req-93331792-f3f6-4852-8c6c-426dcd6060d7)
+[LULUS] TC-03 (BR-01 - Batas): HTTP 201 diterima pada batas tepat 5 karakter & tanggal mulai=selesai
+[LULUS] AU-05 (AUDIT - Rollback Gagal Audit): HTTP 503 rolledBack=true; state proyek tetap UNDER_REVIEW & kode tetap null
+[LULUS] TC-05 (BR-02 - Ditolak): AM approve=403, PM reject 10 kar=400 (corrId=req-7978084b-ff7e-4146-bd2a-bc799b376a51)
+[LULUS] AU-03 (AUDIT - Penolakan Tanpa Audit Sukses Palsu): Data tetap UNDER_REVIEW, tidak ada audit SUCCESS palsu, log REJECTED eventId=01a2318d-ef7e-7275-b833-4fa3aa207c2e
+[LULUS] TC-06 (BR-02 - Batas): 19 kar=400 (ditolak), tepat 20 kar=200 -> REVISI_HANDOVER (eventId=01a2318d-efb0-76ec-ab5d-b6b4485126d8)
+[LULUS] AU-02 (AUDIT - Perubahan Penting 2 (REJECT_HANDOVER)): eventId=01a2318d-efb0-76ec-ab5d-b6b4485126d8, corrId=req-ab891bcf-3b7a-4c70-8b88-bd0c7c043c5a, UNDER_REVIEW -> REVISI_HANDOVER
+[LULUS] TC-04 (BR-02 - Berhasil): HTTP 200 -> REGISTERED, kode=202602, poReceived=true, eventId=01a2318d-efcd-78bf-b9df-76f3b844c666
+[LULUS] AU-01 (AUDIT - Perubahan Penting 1 (APPROVE_HANDOVER)): eventId=01a2318d-efcd-78bf-b9df-76f3b844c666, corrId=req-7ebce9ee-6107-4803-a4b4-84fc4e074f4c, UNDER_REVIEW -> REGISTERED (202602)
+[LULUS] AU-06 (AUDIT - Uji Retry Idempotency-Key): idempotentReplay=true, kode tetap 202602, log RETRY eventId=01a2318d-efe1-777e-abee-3a4b5520ec51
+[LULUS] TC-08 (BR-03 - Ditolak): Tanpa token=401, non-UUID=400, PM hapus=403, hapus REGISTERED=400
+[LULUS] TC-09 (BR-03 - Batas): Tepat setelah status berpindah DRAFT -> UNDER_REVIEW, DELETE ditolak 400
+[LULUS] TC-07 (BR-03 - Berhasil): HTTP 200 draf terhapus (GET=404), jejak audit CREATE_DRAFT & DELETE_DRAFT tetap utuh (eventId=01a2318d-f03b-75ca-b6d5-fd3704b63c64)
+[LULUS] AU-04 (AUDIT - Restart & Proteksi Immutable): Audit 01a2318d-efcd-78bf-b9df-76f3b844c666 tetap terbaca pasca-restart; PUT/DELETE audit ditolak 403 AUDIT_LOG_IMMUTABLE
+
+==================================================================
+REKAP PENGUJIAN: Total 15 | Lulus 15 | Gagal 0
+==================================================================
+Catatan: Jalankan "npm run db:seed" untuk mengembalikan data awal fiktif.

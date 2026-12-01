@@ -1,0 +1,235 @@
+=== B-03b: BUKTI API BR-03 (TC-07 s.d. TC-09) ===
+Code Freeze SHA: a0a2adb9c7d95bd24c48d6272013b34dafc4e950 | Tag: minggu-9-audit-v1.0
+Token AM: demo-local-token:e...[DISAMARKAN] | Token PM: demo-local-token:e...[DISAMARKAN]
+
+--- TC-08a GET Tanpa Token (401) ---
+Request         : GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 (tanpa Authorization)
+HTTP Status     : 401
+X-Correlation-Id: req-b4181706-90c7-49bf-9d1a-1ba04cd82e1a
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "UNAUTHORIZED",
+  "message": "Autentikasi wajib menggunakan Authorization: Bearer <token> yang sah.",
+  "correlationId": "req-b4181706-90c7-49bf-9d1a-1ba04cd82e1a"
+}
+--- TC-08b GET Non-UUID (400) ---
+Request         : GET /api/v1/projects/202601 (AM)
+HTTP Status     : 400
+X-Correlation-Id: req-19883bf3-a62f-4dfa-b9b0-094326dd012d
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "INVALID_PROJECT_ID_FORMAT",
+  "message": "Format projectId '202601' tidak valid. Parameter harus berupa UUID v7",
+  "details": {
+    "requestedProjectId": "202601"
+  },
+  "correlationId": "req-19883bf3-a62f-4dfa-b9b0-094326dd012d"
+}
+--- TC-08c PM Hapus Draf (403) ---
+Request         : DELETE /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234004 (PM)
+HTTP Status     : 403
+X-Correlation-Id: req-c9946618-ebb8-4c63-8660-56534c6382b7
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "FORBIDDEN_ROLE",
+  "message": "Peran PM ditolak menghapus draf proyek (hanya AM yang berwenang).",
+  "details": {
+    "actorRole": "PM",
+    "allowedRoles": [
+      "AM"
+    ]
+  },
+  "correlationId": "req-c9946618-ebb8-4c63-8660-56534c6382b7"
+}
+--- TC-08d AM Hapus REGISTERED (400) ---
+Request         : DELETE /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 (AM)
+HTTP Status     : 400
+X-Correlation-Id: req-13c47277-af68-4899-a66b-fb016bf5d94b
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "CANNOT_DELETE_ACTIVE_PROJECT",
+  "message": "Proyek berstatus REGISTERED tidak dapat dihapus. Hanya proyek berstatus DRAFT yang dapat dibatalkan.",
+  "details": {
+    "currentStatus": "REGISTERED",
+    "allowedStatus": "DRAFT"
+  },
+  "correlationId": "req-13c47277-af68-4899-a66b-fb016bf5d94b"
+}
+--- TC-07a AM Hapus DRAFT Berhasil (200) ---
+Request         : DELETE /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234004 (AM)
+HTTP Status     : 200
+X-Correlation-Id: req-ae3a9eab-774f-4ccd-8c6f-cf722c672af8
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "message": "Draf proyek 01924b1e-7f32-7a81-9b12-45e8a1234004 berhasil dihapus permanen",
+  "eventId": "01a23190-4f88-7c2f-9e63-907e67184c3d",
+  "correlationId": "req-ae3a9eab-774f-4ccd-8c6f-cf722c672af8",
+  "data": {
+    "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+    "canonicalCode": null,
+    "projectName": "Pengadaan Jaringan Cabang Regional Jawa Barat"
+  }
+}
+--- TC-07b Cek Draf Sudah Terhapus (404) ---
+Request         : GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234004 (AM)
+HTTP Status     : 404
+X-Correlation-Id: req-13955d4a-726c-42a4-a53b-0c15b48472e2
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "PROJECT_NOT_FOUND",
+  "message": "Data proyek dengan ID 01924b1e-7f32-7a81-9b12-45e8a1234004 tidak ditemukan di sistem intake",
+  "details": {
+    "requestedProjectId": "01924b1e-7f32-7a81-9b12-45e8a1234004"
+  },
+  "correlationId": "req-13955d4a-726c-42a4-a53b-0c15b48472e2"
+}
+--- TC-07c Jejak Audit CREATE_DRAFT & DELETE_DRAFT Tetap Utuh ---
+Request         : GET /api/v1/audit-logs?objectId=01924b1e-7f32-7a81-9b12-45e8a1234004
+HTTP Status     : 200
+X-Correlation-Id: req-ef577573-fdc9-4b6f-a07d-c46e2c5d1636
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "data": [
+    {
+      "eventId": "01a23190-4f88-7c2f-9e63-907e67184c3d",
+      "auditLogId": "01a23190-4f88-7c2f-9e63-907e67184c3d",
+      "timestamp": "2026-12-01T19:24:30.856+07:00",
+      "actor": {
+        "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "name": "Fikri Lazuardi Fadilla (AM)",
+        "role": "AM",
+        "authMode": "DEMO_LOCAL"
+      },
+      "action": "DELETE_DRAFT",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+      "projectId": null,
+      "before": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+        "canonicalCode": null,
+        "projectName": "Pengadaan Jaringan Cabang Regional Jawa Barat",
+        "clientId": "PTRAMA",
+        "clientName": "PT Rama Teknologi Terpadu",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a04",
+        "startDate": "2026-12-01",
+        "targetEndDate": "2027-06-30",
+        "indicativeValue": 850000000,
+        "status": "DRAFT",
+        "poReceived": false,
+        "documentsComplete": false,
+        "rejectionNotes": null
+      },
+      "after": null,
+      "outcome": "SUCCESS",
+      "reason": "Draf proyek \"Pengadaan Jaringan Cabang Regional Jawa Barat\" dibatalkan & dihapus oleh AM (Fikri Lazuardi Fadilla (AM)). Jejak audit tetap disimpan.",
+      "details": "Draf proyek \"Pengadaan Jaringan Cabang Regional Jawa Barat\" dibatalkan & dihapus oleh AM (Fikri Lazuardi Fadilla (AM)). Jejak audit tetap disimpan.",
+      "correlationId": "req-ae3a9eab-774f-4ccd-8c6f-cf722c672af8",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    },
+    {
+      "eventId": "01a23190-4f77-77ff-a80c-cdfc99548a0a",
+      "auditLogId": "01a23190-4f77-77ff-a80c-cdfc99548a0a",
+      "timestamp": "2026-12-01T19:24:30.839+07:00",
+      "actor": {
+        "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+        "name": "Haekal Khadafy",
+        "role": "PM",
+        "authMode": "DEMO_LOCAL"
+      },
+      "action": "DELETE_DRAFT",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+      "projectId": null,
+      "before": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+        "canonicalCode": null,
+        "projectName": "Pengadaan Jaringan Cabang Regional Jawa Barat",
+        "clientId": "PTRAMA",
+        "clientName": "PT Rama Teknologi Terpadu",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a04",
+        "startDate": "2026-12-01",
+        "targetEndDate": "2027-06-30",
+        "indicativeValue": 850000000,
+        "status": "DRAFT",
+        "poReceived": false,
+        "documentsComplete": false,
+        "rejectionNotes": null
+      },
+      "after": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+        "canonicalCode": null,
+        "projectName": "Pengadaan Jaringan Cabang Regional Jawa Barat",
+        "clientId": "PTRAMA",
+        "clientName": "PT Rama Teknologi Terpadu",
+        "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a04",
+        "startDate": "2026-12-01",
+        "targetEndDate": "2027-06-30",
+        "indicativeValue": 850000000,
+        "status": "DRAFT",
+        "poReceived": false,
+        "documentsComplete": false,
+        "rejectionNotes": null
+      },
+      "outcome": "REJECTED",
+      "reason": "Peran PM ditolak menghapus draf proyek (hanya AM yang berwenang).",
+      "details": "Peran PM ditolak menghapus draf proyek (hanya AM yang berwenang).",
+      "correlationId": "req-c9946618-ebb8-4c63-8660-56534c6382b7",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    },
+    {
+      "eventId": "LOG-202604-01",
+      "auditLogId": "LOG-202604-01",
+      "timestamp": "2026-10-21T08:00:00.000+07:00",
+      "actor": {
+        "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "name": "Fikri Lazuardi Fadilla",
+        "role": "AM",
+        "authMode": "SEED_INITIAL"
+      },
+      "action": "CREATE_DRAFT",
+      "entityType": "Project",
+      "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+      "projectId": null,
+      "before": null,
+      "after": {
+        "status": "DRAFT",
+        "canonicalCode": null
+      },
+      "outcome": "SUCCESS",
+      "reason": "Inisiasi draf proyek baru oleh AM (Fikri Lazuardi Fadilla)",
+      "details": "Inisiasi draf proyek baru oleh AM (Fikri Lazuardi Fadilla)",
+      "correlationId": "seed-202604-01",
+      "idempotencyKey": null,
+      "service": {
+        "name": "d1-project-intake",
+        "version": "0.3.0"
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 3,
+    "totalPages": 1,
+    "order": "desc"
+  },
+  "correlationId": "req-ef577573-fdc9-4b6f-a07d-c46e2c5d1636"
+}

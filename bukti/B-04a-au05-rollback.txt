@@ -1,0 +1,41 @@
+=== B-04a: BUKTI AU-05 ROLLBACK TRANSAKSI SAAT AUDIT GAGAL ===
+Code Freeze SHA: a0a2adb9c7d95bd24c48d6272013b34dafc4e950 | Tag: minggu-9-audit-v1.0
+Token AM: demo-local-token:e...[DISAMARKAN] | Token PM: demo-local-token:e...[DISAMARKAN]
+
+--- 1. Approve Dengan X-Simulate-Audit-Failure: true (503) ---
+Request         : POST /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002/approve (PM)
+HTTP Status     : 503
+X-Correlation-Id: req-a7f96baa-4dcc-4918-a027-ec20065d75fb
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "AUDIT_WRITE_FAILED",
+  "message": "Simulasi kegagalan penulisan jejak audit aktif (X-Simulate-Audit-Failure: true). Transaksi dibatalkan (rollback).",
+  "rolledBack": true,
+  "correlationId": "req-a7f96baa-4dcc-4918-a027-ec20065d75fb"
+}
+--- 2. Verifikasi State Proyek Tetap UNDER_REVIEW & Kode Null ---
+Request         : GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002 (PM)
+HTTP Status     : 200
+X-Correlation-Id: req-154f9950-ec63-4ab1-9457-bbab30ca24cd
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+  "canonicalCode": null,
+  "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+  "clientId": "PTHAEKAL",
+  "clientName": "PT Haekal Kreasi Nusantara",
+  "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+  "amName": "Fikri Lazuardi Fadilla",
+  "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+  "pmName": "Rama Sadea Putra",
+  "startDate": "2026-11-01",
+  "targetEndDate": "2027-05-30",
+  "documentsComplete": true,
+  "poReceived": false,
+  "status": "UNDER_REVIEW",
+  "active": false,
+  "createdAt": "2026-10-18T09:15:00.000+07:00",
+  "updatedAt": "2026-10-18T09:15:00.000+07:00"
+}

@@ -1,0 +1,201 @@
+=== B-01b: BUKTI API BR-01 (TC-01 s.d. TC-03) ===
+Code Freeze SHA: a0a2adb9c7d95bd24c48d6272013b34dafc4e950 | Tag: minggu-9-audit-v1.0
+Token AM: demo-local-token:e...[DISAMARKAN] | Token PM: demo-local-token:e...[DISAMARKAN]
+
+--- TC-01 Berhasil (201 Created) ---
+Request         : POST /api/v1/projects (AM, valid)
+HTTP Status     : 201
+X-Correlation-Id: req-dfb90be8-76de-4606-8789-da3af5bbfb15
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "message": "Draf proyek berhasil disimpan",
+  "idempotentReplay": false,
+  "eventId": "01a23190-3ea0-7fce-8e2e-2caa30b9add2",
+  "correlationId": "req-dfb90be8-76de-4606-8789-da3af5bbfb15",
+  "data": {
+    "projectId": "01a23190-3e98-7b3c-bada-9e5faf103e06",
+    "canonicalCode": null,
+    "projectName": "Sistem Audit Proyek D1",
+    "clientId": "PTFIKRI",
+    "clientName": "PT Fikri Solusi Mandiri",
+    "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+    "amName": "Fikri Lazuardi Fadilla (AM)",
+    "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+    "pmName": "Haekal Khadafy",
+    "startDate": "2026-12-01",
+    "targetEndDate": "2027-03-01",
+    "indicativeValue": 500000000,
+    "status": "DRAFT",
+    "poReceived": false,
+    "documentsComplete": false,
+    "rejectionNotes": null,
+    "createdAt": "2026-12-01T12:24:26.528Z",
+    "updatedAt": "2026-12-01T12:24:26.528Z",
+    "auditLogs": [
+      {
+        "eventId": "01a23190-3ea0-7fce-8e2e-2caa30b9add2",
+        "auditLogId": "01a23190-3ea0-7fce-8e2e-2caa30b9add2",
+        "timestamp": "2026-12-01T19:24:26.528+07:00",
+        "actor": {
+          "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+          "name": "Fikri Lazuardi Fadilla (AM)",
+          "role": "AM",
+          "authMode": "DEMO_LOCAL"
+        },
+        "action": "CREATE_DRAFT",
+        "entityType": "Project",
+        "objectId": "01a23190-3e98-7b3c-bada-9e5faf103e06",
+        "projectId": "01a23190-3e98-7b3c-bada-9e5faf103e06",
+        "before": null,
+        "after": {
+          "projectId": "01a23190-3e98-7b3c-bada-9e5faf103e06",
+          "canonicalCode": null,
+          "projectName": "Sistem Audit Proyek D1",
+          "clientId": "PTFIKRI",
+          "clientName": "PT Fikri Solusi Mandiri",
+          "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+          "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+          "startDate": "2026-12-01",
+          "targetEndDate": "2027-03-01",
+          "indicativeValue": 500000000,
+          "status": "DRAFT",
+          "poReceived": false,
+          "documentsComplete": false,
+          "rejectionNotes": null
+        },
+        "outcome": "SUCCESS",
+        "reason": "Draf proyek \"Sistem Audit Proyek D1\" dibuat oleh AM (Fikri Lazuardi Fadilla (AM)).",
+        "details": "Draf proyek \"Sistem Audit Proyek D1\" dibuat oleh AM (Fikri Lazuardi Fadilla (AM)).",
+        "correlationId": "req-dfb90be8-76de-4606-8789-da3af5bbfb15",
+        "idempotencyKey": null,
+        "service": {
+          "name": "d1-project-intake",
+          "version": "0.3.0"
+        },
+        "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+      }
+    ]
+  }
+}
+--- TC-02a Ditolak Tanggal Terbalik (400) ---
+Request         : POST /api/v1/projects (AM, end < start)
+HTTP Status     : 400
+X-Correlation-Id: req-3858958b-0d47-4275-9a92-06318ef83b11
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "VALIDATION_ERROR",
+  "message": "Target tanggal selesai tidak boleh mendahului tanggal mulai",
+  "details": {
+    "field": "targetEndDate"
+  },
+  "correlationId": "req-3858958b-0d47-4275-9a92-06318ef83b11"
+}
+--- TC-02b Ditolak Nama 4 Karakter (400) ---
+Request         : POST /api/v1/projects (AM, nama="ABC1")
+HTTP Status     : 400
+X-Correlation-Id: req-2a482146-c3a0-4e3c-9a27-58bbebf2b290
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "VALIDATION_ERROR",
+  "message": "Nama proyek wajib diisi minimal 5 karakter",
+  "details": {
+    "field": "projectName"
+  },
+  "correlationId": "req-2a482146-c3a0-4e3c-9a27-58bbebf2b290"
+}
+--- TC-02c Ditolak Peran PM (403) ---
+Request         : POST /api/v1/projects (PM)
+HTTP Status     : 403
+X-Correlation-Id: req-04404441-b285-4678-8d1c-5e5eccbc8220
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "FORBIDDEN_ROLE",
+  "message": "Peran PM ditolak membuat draf proyek (hanya AM yang diizinkan).",
+  "details": {
+    "actorRole": "PM",
+    "allowedRoles": [
+      "AM"
+    ]
+  },
+  "correlationId": "req-04404441-b285-4678-8d1c-5e5eccbc8220"
+}
+--- TC-03 Batas Tepat 5 Kar & Tanggal Sama (201) ---
+Request         : POST /api/v1/projects (AM, nama="Proy5")
+HTTP Status     : 201
+X-Correlation-Id: req-16ac7387-4619-4c15-a7fd-a8a10ef007ba
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "message": "Draf proyek berhasil disimpan",
+  "idempotentReplay": false,
+  "eventId": "01a23190-3ebb-7c56-9061-b84f0df5b724",
+  "correlationId": "req-16ac7387-4619-4c15-a7fd-a8a10ef007ba",
+  "data": {
+    "projectId": "01a23190-3eba-7925-b5ec-32725f022f9d",
+    "canonicalCode": null,
+    "projectName": "Proy5",
+    "clientId": "PTFIKRI",
+    "clientName": "PTFIKRI",
+    "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+    "amName": "Fikri Lazuardi Fadilla (AM)",
+    "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a90",
+    "pmName": "Sandy Walsh",
+    "startDate": "2026-12-01",
+    "targetEndDate": "2026-12-01",
+    "indicativeValue": 0,
+    "status": "DRAFT",
+    "poReceived": false,
+    "documentsComplete": false,
+    "rejectionNotes": null,
+    "createdAt": "2026-12-01T12:24:26.559Z",
+    "updatedAt": "2026-12-01T12:24:26.559Z",
+    "auditLogs": [
+      {
+        "eventId": "01a23190-3ebb-7c56-9061-b84f0df5b724",
+        "auditLogId": "01a23190-3ebb-7c56-9061-b84f0df5b724",
+        "timestamp": "2026-12-01T19:24:26.555+07:00",
+        "actor": {
+          "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+          "name": "Fikri Lazuardi Fadilla (AM)",
+          "role": "AM",
+          "authMode": "DEMO_LOCAL"
+        },
+        "action": "CREATE_DRAFT",
+        "entityType": "Project",
+        "objectId": "01a23190-3eba-7925-b5ec-32725f022f9d",
+        "projectId": "01a23190-3eba-7925-b5ec-32725f022f9d",
+        "before": null,
+        "after": {
+          "projectId": "01a23190-3eba-7925-b5ec-32725f022f9d",
+          "canonicalCode": null,
+          "projectName": "Proy5",
+          "clientId": "PTFIKRI",
+          "clientName": "PTFIKRI",
+          "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+          "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a90",
+          "startDate": "2026-12-01",
+          "targetEndDate": "2026-12-01",
+          "indicativeValue": 0,
+          "status": "DRAFT",
+          "poReceived": false,
+          "documentsComplete": false,
+          "rejectionNotes": null
+        },
+        "outcome": "SUCCESS",
+        "reason": "Draf proyek \"Proy5\" dibuat oleh AM (Fikri Lazuardi Fadilla (AM)).",
+        "details": "Draf proyek \"Proy5\" dibuat oleh AM (Fikri Lazuardi Fadilla (AM)).",
+        "correlationId": "req-16ac7387-4619-4c15-a7fd-a8a10ef007ba",
+        "idempotencyKey": null,
+        "service": {
+          "name": "d1-project-intake",
+          "version": "0.3.0"
+        },
+        "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+      }
+    ]
+  }
+}

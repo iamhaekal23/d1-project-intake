@@ -1,0 +1,718 @@
+=== B-06b: UJI REGRESI ASESMEN 1 (B-A1) & PEMISAHAN AUTH F-1 STRICT ===
+Code Freeze SHA: a0a2adb9c7d95bd24c48d6272013b34dafc4e950 | Tag: minggu-9-audit-v1.0
+Token AM: demo-local-token:e...[DISAMARKAN] | Token PM: demo-local-token:e...[DISAMARKAN]
+
+--- 1a. Login F-1 Strict Kredensial Sah (200 jika F-1 aktif / 503 jika F-1 luring) ---
+Request         : POST /api/v1/auth/login (account.manager, strictF1: true)
+HTTP Status     : 503
+X-Correlation-Id: req-95edf5a6-1996-44f7-89db-eeb5edfd2a73
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "F1_SERVICE_UNAVAILABLE",
+  "message": "Layanan F-1 (http://localhost:4100) sedang luring. Gunakan Mode Demo Lokal secara eksplisit bila hanya ingin simulasi.",
+  "correlationId": "req-95edf5a6-1996-44f7-89db-eeb5edfd2a73"
+}
+--- 1b. Login F-1 Strict Sandi Salah (401/503 — Bebas Silent Fallback) ---
+Request         : POST /api/v1/auth/login (sandi salah, strictF1: true)
+HTTP Status     : 503
+X-Correlation-Id: req-8127054d-1a91-4a03-ac3e-f5862bd7315b
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "code": "F1_SERVICE_UNAVAILABLE",
+  "message": "Layanan F-1 (http://localhost:4100) sedang luring. Gunakan Mode Demo Lokal secara eksplisit bila hanya ingin simulasi.",
+  "correlationId": "req-8127054d-1a91-4a03-ac3e-f5862bd7315b"
+}
+--- 2. Cek Sesi Mode Demo Lokal & Token Tersamar ---
+Request         : GET /api/v1/auth/session (AM Demo)
+HTTP Status     : 200
+X-Correlation-Id: req-335a8d58-e45d-44f0-a8f2-7b81efb76d2d
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "authenticated": true,
+  "authMode": "DEMO_LOCAL",
+  "isDemo": true,
+  "actor": {
+    "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+    "actorName": "Fikri Lazuardi Fadilla (AM)",
+    "actorRole": "AM",
+    "rawRoleCode": "AM",
+    "email": "fikri.lazuardi@anaheimnimbus.co.id",
+    "authMode": "DEMO_LOCAL"
+  },
+  "tokenMasked": "demo-l...oifQ",
+  "correlationId": "req-335a8d58-e45d-44f0-a8f2-7b81efb76d2d"
+}
+--- 3. Regresi Paginasi Daftar Proyek (Konsumen E-2) ---
+Request         : GET /api/v1/projects?page=1&limit=3
+HTTP Status     : 200
+X-Correlation-Id: req-a39b0046-8769-4e83-b4b1-714c937bc1e7
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "data": [
+    {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+      "canonicalCode": null,
+      "projectName": "Pengadaan Jaringan Cabang Regional Jawa Barat",
+      "clientId": "PTRAMA",
+      "clientName": "PT Rama Teknologi Terpadu",
+      "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+      "amName": "Fikri Lazuardi Fadilla",
+      "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a04",
+      "pmName": "Nayara Christony Paul Barriga",
+      "startDate": "2026-12-01",
+      "targetEndDate": "2027-06-30",
+      "indicativeValue": 850000000,
+      "status": "DRAFT",
+      "poReceived": false,
+      "documentsComplete": false,
+      "rejectionNotes": null,
+      "createdAt": "2026-10-21T01:00:00.000Z",
+      "updatedAt": "2026-10-21T01:00:00.000Z",
+      "auditLogs": [
+        {
+          "eventId": "LOG-202604-01",
+          "auditLogId": "LOG-202604-01",
+          "timestamp": "2026-10-21T08:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "CREATE_DRAFT",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+          "before": null,
+          "after": {
+            "status": "DRAFT",
+            "canonicalCode": null
+          },
+          "outcome": "SUCCESS",
+          "reason": "Inisiasi draf proyek baru oleh AM (Fikri Lazuardi Fadilla)",
+          "details": "Inisiasi draf proyek baru oleh AM (Fikri Lazuardi Fadilla)",
+          "correlationId": "seed-202604-01",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        }
+      ]
+    },
+    {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+      "canonicalCode": null,
+      "projectName": "Revitalisasi Infrastruktur Jaringan Kantor Pusat",
+      "clientId": "PTYAFI",
+      "clientName": "PT Yafi Digital Dinamika",
+      "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+      "amName": "Fikri Lazuardi Fadilla",
+      "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03",
+      "pmName": "Muhammad Yafi Nasrulloh",
+      "startDate": "2026-11-10",
+      "targetEndDate": "2027-03-31",
+      "indicativeValue": 320000000,
+      "status": "REVISI_HANDOVER",
+      "poReceived": false,
+      "documentsComplete": false,
+      "rejectionNotes": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.",
+      "createdAt": "2026-10-19T03:00:00.000Z",
+      "updatedAt": "2026-10-20T09:00:00.000Z",
+      "auditLogs": [
+        {
+          "eventId": "LOG-202603-03",
+          "auditLogId": "LOG-202603-03",
+          "timestamp": "2026-10-20T16:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03",
+            "name": "Muhammad Yafi Nasrulloh",
+            "role": "PM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "REJECT_HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "before": {
+            "status": "UNDER_REVIEW",
+            "rejectionNotes": null
+          },
+          "after": {
+            "status": "REVISI_HANDOVER",
+            "rejectionNotes": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien."
+          },
+          "outcome": "SUCCESS",
+          "reason": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.",
+          "details": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.",
+          "correlationId": "seed-202603-03",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03"
+        },
+        {
+          "eventId": "LOG-202603-02",
+          "auditLogId": "LOG-202603-02",
+          "timestamp": "2026-10-20T11:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "before": {
+            "status": "DRAFT"
+          },
+          "after": {
+            "status": "UNDER_REVIEW"
+          },
+          "outcome": "SUCCESS",
+          "reason": "Diajukan ke PM (Muhammad Yafi Nasrulloh)",
+          "details": "Diajukan ke PM (Muhammad Yafi Nasrulloh)",
+          "correlationId": "seed-202603-02",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        },
+        {
+          "eventId": "LOG-202603-01",
+          "auditLogId": "LOG-202603-01",
+          "timestamp": "2026-10-19T10:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "CREATE_DRAFT",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "before": null,
+          "after": {
+            "status": "DRAFT",
+            "canonicalCode": null
+          },
+          "outcome": "SUCCESS",
+          "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "correlationId": "seed-202603-01",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        }
+      ]
+    },
+    {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "canonicalCode": null,
+      "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+      "clientId": "PTHAEKAL",
+      "clientName": "PT Haekal Kreasi Nusantara",
+      "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+      "amName": "Fikri Lazuardi Fadilla",
+      "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+      "pmName": "Rama Sadea Putra",
+      "startDate": "2026-11-01",
+      "targetEndDate": "2027-05-30",
+      "indicativeValue": 1250000000,
+      "status": "UNDER_REVIEW",
+      "poReceived": false,
+      "documentsComplete": true,
+      "rejectionNotes": null,
+      "createdAt": "2026-10-18T02:15:00.000Z",
+      "updatedAt": "2026-10-18T02:15:00.000Z",
+      "auditLogs": [
+        {
+          "eventId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e",
+          "auditLogId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e",
+          "timestamp": "2026-12-01T19:24:35.188+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla (AM)",
+            "role": "AM",
+            "authMode": "DEMO_LOCAL"
+          },
+          "action": "APPROVE_HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "before": {
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "canonicalCode": null,
+            "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+            "clientId": "PTHAEKAL",
+            "clientName": "PT Haekal Kreasi Nusantara",
+            "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+            "startDate": "2026-11-01",
+            "targetEndDate": "2027-05-30",
+            "indicativeValue": 1250000000,
+            "status": "UNDER_REVIEW",
+            "poReceived": false,
+            "documentsComplete": true,
+            "rejectionNotes": null
+          },
+          "after": {
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "canonicalCode": null,
+            "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+            "clientId": "PTHAEKAL",
+            "clientName": "PT Haekal Kreasi Nusantara",
+            "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+            "startDate": "2026-11-01",
+            "targetEndDate": "2027-05-30",
+            "indicativeValue": 1250000000,
+            "status": "UNDER_REVIEW",
+            "poReceived": false,
+            "documentsComplete": true,
+            "rejectionNotes": null
+          },
+          "outcome": "REJECTED",
+          "reason": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+          "details": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+          "correlationId": "req-f9396cda-077e-4332-bffa-3bda8ff02460",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        },
+        {
+          "eventId": "LOG-202602-02",
+          "auditLogId": "LOG-202602-02",
+          "timestamp": "2026-10-18T09:15:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "before": {
+            "status": "DRAFT"
+          },
+          "after": {
+            "status": "UNDER_REVIEW"
+          },
+          "outcome": "SUCCESS",
+          "reason": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+          "details": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+          "correlationId": "seed-202602-02",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        },
+        {
+          "eventId": "LOG-202602-01",
+          "auditLogId": "LOG-202602-01",
+          "timestamp": "2026-10-18T08:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "CREATE_DRAFT",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "before": null,
+          "after": {
+            "status": "DRAFT",
+            "canonicalCode": null
+          },
+          "outcome": "SUCCESS",
+          "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "correlationId": "seed-202602-01",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+      "canonicalCode": null,
+      "projectName": "Pengadaan Jaringan Cabang Regional Jawa Barat",
+      "clientId": "PTRAMA",
+      "clientName": "PT Rama Teknologi Terpadu",
+      "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+      "amName": "Fikri Lazuardi Fadilla",
+      "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a04",
+      "pmName": "Nayara Christony Paul Barriga",
+      "startDate": "2026-12-01",
+      "targetEndDate": "2027-06-30",
+      "indicativeValue": 850000000,
+      "status": "DRAFT",
+      "poReceived": false,
+      "documentsComplete": false,
+      "rejectionNotes": null,
+      "createdAt": "2026-10-21T01:00:00.000Z",
+      "updatedAt": "2026-10-21T01:00:00.000Z",
+      "auditLogs": [
+        {
+          "eventId": "LOG-202604-01",
+          "auditLogId": "LOG-202604-01",
+          "timestamp": "2026-10-21T08:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "CREATE_DRAFT",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234004",
+          "before": null,
+          "after": {
+            "status": "DRAFT",
+            "canonicalCode": null
+          },
+          "outcome": "SUCCESS",
+          "reason": "Inisiasi draf proyek baru oleh AM (Fikri Lazuardi Fadilla)",
+          "details": "Inisiasi draf proyek baru oleh AM (Fikri Lazuardi Fadilla)",
+          "correlationId": "seed-202604-01",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        }
+      ]
+    },
+    {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+      "canonicalCode": null,
+      "projectName": "Revitalisasi Infrastruktur Jaringan Kantor Pusat",
+      "clientId": "PTYAFI",
+      "clientName": "PT Yafi Digital Dinamika",
+      "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+      "amName": "Fikri Lazuardi Fadilla",
+      "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03",
+      "pmName": "Muhammad Yafi Nasrulloh",
+      "startDate": "2026-11-10",
+      "targetEndDate": "2027-03-31",
+      "indicativeValue": 320000000,
+      "status": "REVISI_HANDOVER",
+      "poReceived": false,
+      "documentsComplete": false,
+      "rejectionNotes": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.",
+      "createdAt": "2026-10-19T03:00:00.000Z",
+      "updatedAt": "2026-10-20T09:00:00.000Z",
+      "auditLogs": [
+        {
+          "eventId": "LOG-202603-03",
+          "auditLogId": "LOG-202603-03",
+          "timestamp": "2026-10-20T16:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03",
+            "name": "Muhammad Yafi Nasrulloh",
+            "role": "PM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "REJECT_HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "before": {
+            "status": "UNDER_REVIEW",
+            "rejectionNotes": null
+          },
+          "after": {
+            "status": "REVISI_HANDOVER",
+            "rejectionNotes": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien."
+          },
+          "outcome": "SUCCESS",
+          "reason": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.",
+          "details": "Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.",
+          "correlationId": "seed-202603-03",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a03"
+        },
+        {
+          "eventId": "LOG-202603-02",
+          "auditLogId": "LOG-202603-02",
+          "timestamp": "2026-10-20T11:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "before": {
+            "status": "DRAFT"
+          },
+          "after": {
+            "status": "UNDER_REVIEW"
+          },
+          "outcome": "SUCCESS",
+          "reason": "Diajukan ke PM (Muhammad Yafi Nasrulloh)",
+          "details": "Diajukan ke PM (Muhammad Yafi Nasrulloh)",
+          "correlationId": "seed-202603-02",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        },
+        {
+          "eventId": "LOG-202603-01",
+          "auditLogId": "LOG-202603-01",
+          "timestamp": "2026-10-19T10:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "CREATE_DRAFT",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234003",
+          "before": null,
+          "after": {
+            "status": "DRAFT",
+            "canonicalCode": null
+          },
+          "outcome": "SUCCESS",
+          "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "correlationId": "seed-202603-01",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        }
+      ]
+    },
+    {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+      "canonicalCode": null,
+      "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+      "clientId": "PTHAEKAL",
+      "clientName": "PT Haekal Kreasi Nusantara",
+      "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+      "amName": "Fikri Lazuardi Fadilla",
+      "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+      "pmName": "Rama Sadea Putra",
+      "startDate": "2026-11-01",
+      "targetEndDate": "2027-05-30",
+      "indicativeValue": 1250000000,
+      "status": "UNDER_REVIEW",
+      "poReceived": false,
+      "documentsComplete": true,
+      "rejectionNotes": null,
+      "createdAt": "2026-10-18T02:15:00.000Z",
+      "updatedAt": "2026-10-18T02:15:00.000Z",
+      "auditLogs": [
+        {
+          "eventId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e",
+          "auditLogId": "01a23190-6074-7a83-8fc9-e540ef2b1c9e",
+          "timestamp": "2026-12-01T19:24:35.188+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla (AM)",
+            "role": "AM",
+            "authMode": "DEMO_LOCAL"
+          },
+          "action": "APPROVE_HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "before": {
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "canonicalCode": null,
+            "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+            "clientId": "PTHAEKAL",
+            "clientName": "PT Haekal Kreasi Nusantara",
+            "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+            "startDate": "2026-11-01",
+            "targetEndDate": "2027-05-30",
+            "indicativeValue": 1250000000,
+            "status": "UNDER_REVIEW",
+            "poReceived": false,
+            "documentsComplete": true,
+            "rejectionNotes": null
+          },
+          "after": {
+            "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+            "canonicalCode": null,
+            "projectName": "Integrasi Sistem Gudang & Otomasi Logistik",
+            "clientId": "PTHAEKAL",
+            "clientName": "PT Haekal Kreasi Nusantara",
+            "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a02",
+            "startDate": "2026-11-01",
+            "targetEndDate": "2027-05-30",
+            "indicativeValue": 1250000000,
+            "status": "UNDER_REVIEW",
+            "poReceived": false,
+            "documentsComplete": true,
+            "rejectionNotes": null
+          },
+          "outcome": "REJECTED",
+          "reason": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+          "details": "Peran AM ditolak menyetujui proyek (hanya PM yang berwenang melakukan pengesahan REGISTERED).",
+          "correlationId": "req-f9396cda-077e-4332-bffa-3bda8ff02460",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        },
+        {
+          "eventId": "LOG-202602-02",
+          "auditLogId": "LOG-202602-02",
+          "timestamp": "2026-10-18T09:15:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "HANDOVER",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "before": {
+            "status": "DRAFT"
+          },
+          "after": {
+            "status": "UNDER_REVIEW"
+          },
+          "outcome": "SUCCESS",
+          "reason": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+          "details": "Diajukan ke PM (Rama Sadea Putra) untuk verifikasi dokumen",
+          "correlationId": "seed-202602-02",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        },
+        {
+          "eventId": "LOG-202602-01",
+          "auditLogId": "LOG-202602-01",
+          "timestamp": "2026-10-18T08:00:00.000+07:00",
+          "actor": {
+            "userId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+            "name": "Fikri Lazuardi Fadilla",
+            "role": "AM",
+            "authMode": "SEED_INITIAL"
+          },
+          "action": "CREATE_DRAFT",
+          "entityType": "Project",
+          "objectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234002",
+          "before": null,
+          "after": {
+            "status": "DRAFT",
+            "canonicalCode": null
+          },
+          "outcome": "SUCCESS",
+          "reason": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "details": "Draf proyek dibuat oleh AM (Fikri Lazuardi Fadilla)",
+          "correlationId": "seed-202602-01",
+          "idempotencyKey": null,
+          "service": {
+            "name": "d1-project-intake",
+            "version": "0.3.0"
+          },
+          "actorUserId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "total": 4,
+    "page": 1,
+    "limit": 3,
+    "totalPages": 2
+  },
+  "correlationId": "req-a39b0046-8769-4e83-b4b1-714c937bc1e7"
+}
+--- 4. Regresi Detail Kanonis UUID v7 (Konsumen E-3/E-5) ---
+Request         : GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567
+HTTP Status     : 200
+X-Correlation-Id: req-f01970e9-9ef6-43a4-bdb7-f66e47ad1ec3
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+  "canonicalCode": "202601",
+  "projectName": "Implementasi Sistem ERP Cloud Phase 1",
+  "clientId": "PTFIKRI",
+  "clientName": "PT Fikri Solusi Mandiri",
+  "amEmployeeId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+  "amName": "Fikri Lazuardi Fadilla",
+  "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+  "pmName": "Haekal Khadafy",
+  "startDate": "2026-03-01",
+  "targetEndDate": "2026-08-31",
+  "documentsComplete": true,
+  "poReceived": true,
+  "status": "REGISTERED",
+  "active": true,
+  "createdAt": "2026-02-15T08:30:00.000+07:00",
+  "updatedAt": "2026-02-18T10:00:00.000+07:00"
+}
+--- 5. Regresi Unduh PDF Project Charter (FTR-K01-08) ---
+Request         : GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/charter
+HTTP Status     : 200
+X-Correlation-Id: req-473c8fc5-e42e-4f32-a8cc-e8c0b0b3e16b
+X-Service-Ver   : 0.3.0
+Response Body   :
+{
+  "contentType": "application/pdf",
+  "byteLength": 5226,
+  "pdfHeader": "%PDF-1.4"
+}
