@@ -1,4 +1,4 @@
-// public/js/views/detail.js - Logika Layar Detail Proyek & Verifikasi PM (UI-K01-03)
+// public/js/views/detail.js - Logika Layar Detail Proyek, Verifikasi PM, & Jejak Audit 8 Elemen (UI-K01-03)
 import {
   fetchProjectIntakeDetail,
   updateDocumentStatus,
@@ -7,6 +7,50 @@ import {
   deleteProject,
   handoverProject
 } from '../api.js';
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+}
+
+function makeIdempotencyKey(action, projectId) {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `ui-${action}-${String(projectId || '').slice(0, 8)}-${Date.now()}-${rand}`;
+}
+
+function summarizeAuditState(state) {
+  if (!state || typeof state !== 'object') return null;
+  const parts = [];
+  if (state.status) parts.push(`status=${state.status}`);
+  if (state.canonicalCode) parts.push(`kode=${state.canonicalCode}`);
+  if (typeof state.documentsComplete === 'boolean') parts.push(`WI01=${state.documentsComplete ? 'Lengkap' : 'Belum'}`);
+  if (typeof state.poReceived === 'boolean') parts.push(`PO=${state.poReceived ? 'Ada' : 'Belum'}`);
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
+function mapActionLabel(action) {
+  const labels = {
+    CREATE_DRAFT: 'Draf proyek dibuat',
+    CREATE_DRAFT_RETRY: 'Percobaan ulang buat draf (Replay)',
+    UPDATE_DRAFT: 'Data draf diperbarui',
+    HANDOVER: 'Dikirim untuk review PM',
+    HANDOVER_RETRY: 'Percobaan ulang handover (Replay)',
+    APPROVE: 'Disetujui & Resmi Terdaftar',
+    APPROVE_HANDOVER: 'Disetujui PM & Resmi Terdaftar',
+    APPROVE_HANDOVER_RETRY: 'Percobaan ulang persetujuan (Replay)',
+    REJECT: 'Handover ditolak PM (Perlu Revisi)',
+    REJECT_HANDOVER: 'Handover ditolak PM (Perlu Revisi)',
+    REJECT_HANDOVER_RETRY: 'Percobaan ulang penolakan (Replay)',
+    UPDATE_DOC_STATUS: 'Status dokumen WI-01 / PO diperbarui',
+    DELETE_DRAFT: 'Draf proyek dihapus'
+  };
+  return labels[action] || action || 'Peristiwa Audit';
+}
 
 export const DetailView = {
   activeProject: null,
@@ -90,21 +134,18 @@ export const DetailView = {
     document.getElementById('detailTitle').textContent = `Kode ${code}`;
     document.getElementById('detailSubtitle').textContent = `${proj.projectName} - ${proj.clientName || proj.clientId}`;
 
-    // Kontrol Tombol Ubah Proyek (Muncul jika status DRAFT atau REVISI_HANDOVER untuk AM)
     const btnEdit = document.getElementById('btnEditProject');
     if (btnEdit) {
       const canEdit = (proj.status === 'DRAFT' || proj.status === 'REVISI_HANDOVER') && isAm;
       btnEdit.classList.toggle('hidden', !canEdit);
     }
 
-    // Kontrol Tombol Hapus Draf (Hanya muncul jika status DRAFT dan peran AM)
     const btnDelete = document.getElementById('btnDeleteProject');
     if (btnDelete) {
       const canDelete = proj.status === 'DRAFT' && isAm;
       btnDelete.classList.toggle('hidden', !canDelete);
     }
 
-    // Badge Status Proyek
     const badge = document.getElementById('detailBadgeStatus');
     if (badge) {
       if (proj.status === 'REGISTERED') {
@@ -122,7 +163,6 @@ export const DetailView = {
       }
     }
 
-    // Kontrol Tombol Unduh Project Charter (Hanya muncul jika REGISTERED)
     const btnCharter = document.getElementById('btnDownloadCharter');
     if (btnCharter) {
       btnCharter.classList.toggle('hidden', proj.status !== 'REGISTERED');
@@ -134,13 +174,15 @@ export const DetailView = {
       ? proj.canonicalCode
       : (proj.canonicalCode || '-');
 
+    const projIdEl = document.getElementById('detailProjectId');
+    if (projIdEl) projIdEl.textContent = proj.projectId || '-';
+
     document.getElementById('detailCode').textContent = code;
     document.getElementById('detailClient').textContent = proj.clientName || proj.clientId || '-';
     document.getElementById('detailAm').textContent = proj.amName || 'Fikri Lazuardi Fadilla';
     document.getElementById('detailPm').textContent = proj.pmName || 'Project Manager';
     document.getElementById('panelPmName').textContent = proj.pmName || 'Project Manager';
 
-    // Inisial avatar PM
     const pmInitials = (proj.pmName || 'PM')
       .split(' ')
       .map(n => n[0])
@@ -150,11 +192,9 @@ export const DetailView = {
     const avatarEl = document.getElementById('panelPmAvatar');
     if (avatarEl) avatarEl.textContent = pmInitials;
 
-    // Tanggal Pengajuan
     const rawDate = proj.createdAt || proj.updatedAt || new Date().toISOString();
     document.getElementById('detailSubmissionDate').textContent = this.formatTanggalWib(rawDate);
 
-    // Estimasi Tanggal Mulai & Selesai
     if (proj.startDate && proj.targetEndDate) {
       const startFormatted = this.formatDateOnly(proj.startDate);
       const endFormatted = this.formatDateOnly(proj.targetEndDate);
@@ -187,7 +227,6 @@ export const DetailView = {
     const isAm = currentUser.peran === 'AM';
     const canAmUpdateDocuments = isAm && proj.status !== 'UNDER_REVIEW' && proj.status !== 'REGISTERED';
 
-    // 1. Data 5 Berkas Dokumen Standar WI-01 (Mock representatif)
     const standardDocs = [
       { type: 'RKS', size: '1,8 MB', defaultName: `RKS_${(proj.clientName || 'Proyek').replace(/\s+/g, '')}.pdf` },
       { type: 'SPK', size: '820 KB', defaultName: `SPK_${proj.canonicalCode || '202602'}.pdf` },
@@ -208,7 +247,7 @@ export const DetailView = {
           </div>
           <div>
             <div class="font-bold text-slate-900 text-xs">${doc.type}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5 truncate max-w-[150px]">${doc.defaultName}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5 truncate max-w-[150px]">${escapeHtml(doc.defaultName)}</div>
             <div class="text-[10px] text-slate-400">${doc.size} · ${tglDoc}</div>
           </div>
         </div>
@@ -216,7 +255,6 @@ export const DetailView = {
       </div>
     `).join('');
 
-    // 2. Kartu Dokumen PO (Item ke-6: Penentu blokir termin modul E-2)
     let poCardHtml = '';
     if (proj.poReceived) {
       poCardHtml = `
@@ -229,7 +267,7 @@ export const DetailView = {
             </div>
             <div>
               <div class="font-bold text-emerald-900 text-xs">PO</div>
-              <div class="text-[11px] text-emerald-800 font-semibold mt-0.5">PO_${proj.canonicalCode || 'Fisik'}.pdf</div>
+              <div class="text-[11px] text-emerald-800 font-semibold mt-0.5">PO_${escapeHtml(proj.canonicalCode || 'Fisik')}.pdf</div>
               <div class="text-[10px] text-emerald-700/80">1,1 MB · Terverifikasi</div>
             </div>
           </div>
@@ -258,7 +296,6 @@ export const DetailView = {
 
     container.innerHTML = docsHtml + poCardHtml;
 
-    // 3. Sakelar Dokumen Lengkap MANUAL
     const toggleDocs = document.getElementById('toggleDocsComplete');
     const docsCompleteControl = document.getElementById('docsCompleteControl');
     docsCompleteControl?.classList.toggle('hidden', !isAm);
@@ -271,13 +308,11 @@ export const DetailView = {
     docsCompleteControl?.querySelector('label')?.classList.toggle('cursor-not-allowed', !canAmUpdateDocuments);
     docsCompleteControl?.querySelector('label')?.classList.toggle('cursor-pointer', canAmUpdateDocuments);
 
-    // 4. Banner Peringatan Proteksi Penagihan Modul E-2
     const poBanner = document.getElementById('poWarningBanner');
     if (poBanner) {
       poBanner.classList.toggle('hidden', Boolean(proj.poReceived));
     }
 
-    // 5. Checklist manual di panel kanan
     const chkDoc = document.getElementById('chkManualCompleteIcon');
     if (chkDoc) {
       chkDoc.className = proj.documentsComplete ? 'text-emerald-600 font-bold' : 'text-slate-300 font-bold';
@@ -286,49 +321,115 @@ export const DetailView = {
 
   renderTimeline(proj) {
     const container = document.getElementById('historyTimelineContainer');
+    const countBadge = document.getElementById('auditCountBadge');
     if (!container) return;
 
-    const logs = proj.auditLogs || proj.project_audit_logs || [];
-    let timelineItems = [];
+    const logs = Array.isArray(proj.auditLogs)
+      ? proj.auditLogs
+      : (Array.isArray(proj.project_audit_logs) ? proj.project_audit_logs : []);
 
-    if (logs.length > 0) {
-      timelineItems = logs.map(l => ({
-        title: l.action === 'CREATE_DRAFT' ? 'Draf proyek dibuat'
-             : l.action === 'HANDOVER' ? 'Dikirim untuk review PM'
-             : l.action === 'REJECT' ? 'Handover ditolak PM (Perlu Revisi)'
-             : l.action === 'APPROVE' ? 'Disetujui & Resmi Terdaftar'
-             : l.action,
-        actor: (l.action === 'REJECT' || l.action === 'APPROVE')
-          ? (proj.pmName || 'PM')
-          : (proj.amName || 'AM'),
-        time: this.formatTanggalWib(l.timestamp || l.createdAt),
-        details: l.details || ''
-      }));
-    } else {
-      timelineItems.push({
-        title: 'Draf proyek dibuat',
-        actor: proj.amName || 'Fikri Lazuardi Fadilla',
-        time: this.formatTanggalWib(proj.createdAt || new Date().toISOString()),
-        details: ''
-      });
+    if (countBadge) {
+      countBadge.textContent = `${logs.length} log`;
     }
 
-    container.innerHTML = timelineItems.map((item, idx) => {
-      const dotColor = idx === 0 ? 'bg-slate-900 ring-4 ring-slate-100' : 'bg-slate-300';
-      const titleColor = idx === 0 ? 'text-slate-900 font-bold' : 'text-slate-700 font-semibold';
-      const escapedDetails = String(item.details || '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      })[c]);
-      const detailsHtml = escapedDetails
-        ? `<div class="mt-1 text-[10px] text-rose-600 bg-rose-50 p-2 rounded-lg border border-rose-100 italic font-medium">"${escapedDetails}"</div>`
+    if (logs.length === 0) {
+      container.innerHTML = `
+        <div class="relative pb-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-300 absolute -left-[21.5px] top-1"></span>
+          <div class="text-slate-600 text-[11px] font-semibold">Belum ada catatan audit tersimpan.</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = logs.map((l, idx) => {
+      const action = l.action || 'EVENT';
+      const outcome = (l.outcome || 'SUCCESS').toUpperCase();
+      const eventId = l.eventId || l.auditLogId || '-';
+      const rawTime = l.timestamp || l.createdAt || '';
+      const correlationId = l.correlationId || '-';
+      const serviceVersion = l.service?.version || '0.3.0';
+
+      const actorName = l.actor?.name
+        || ((action.includes('REJECT') || action.includes('APPROVE')) ? (proj.pmName || 'PM') : (proj.amName || 'AM'));
+      const actorRole = l.actor?.role
+        || ((action.includes('REJECT') || action.includes('APPROVE')) ? 'PM' : 'AM');
+      const authMode = l.actor?.authMode || 'DEMO_LOCAL';
+
+      const beforeStr = summarizeAuditState(l.before);
+      const afterStr = summarizeAuditState(l.after);
+      const reason = l.reason || l.details || '';
+
+      const isRejected = outcome === 'REJECTED' || action.includes('REJECT');
+      const isApproved = action.includes('APPROVE') && outcome === 'SUCCESS';
+      const isReplay = outcome === 'IDEMPOTENT_REPLAY';
+
+      const dotColor = isRejected
+        ? 'bg-rose-600 ring-4 ring-rose-50'
+        : isApproved
+          ? 'bg-emerald-600 ring-4 ring-emerald-50'
+          : isReplay
+            ? 'bg-indigo-600 ring-4 ring-indigo-50'
+            : idx === 0
+              ? 'bg-slate-900 ring-4 ring-slate-100'
+              : 'bg-slate-300';
+
+      const outcomeClass = outcome === 'SUCCESS'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : outcome === 'REJECTED'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+
+      const modeClass = authMode === 'F1_LIVE_API'
+        ? 'bg-emerald-100 text-emerald-800'
+        : authMode === 'SEED_INITIAL'
+          ? 'bg-slate-100 text-slate-600'
+          : 'bg-amber-100 text-amber-800';
+
+      const reasonBoxClass = isRejected
+        ? 'text-rose-700 bg-rose-50 border-rose-100'
+        : isApproved
+          ? 'text-emerald-800 bg-emerald-50 border-emerald-100'
+          : 'text-slate-600 bg-slate-50 border-slate-100';
+
+      const diffHtml = (beforeStr || afterStr)
+        ? `
+          <div class="mt-1.5 text-[10px] font-mono bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 space-y-0.5 text-slate-600">
+            ${beforeStr ? `<div><span class="text-slate-400">Sebelum:</span> ${escapeHtml(beforeStr)}</div>` : ''}
+            ${afterStr ? `<div><span class="text-slate-500 font-semibold">Sesudah:</span> ${escapeHtml(afterStr)}</div>` : ''}
+          </div>
+        `
+        : '';
+
+      const reasonHtml = reason
+        ? `<div class="mt-1.5 text-[10px] p-2 rounded-lg border leading-relaxed ${reasonBoxClass}">"${escapeHtml(reason)}"</div>`
         : '';
 
       return `
-        <div class="relative pb-3">
+        <div class="relative pb-4">
           <span class="w-2.5 h-2.5 rounded-full ${dotColor} absolute -left-[21.5px] top-1"></span>
-          <div class="${titleColor} text-[11px] leading-tight">${item.title}</div>
-          <div class="text-[10px] text-slate-400 mt-0.5">${item.actor} · ${item.time}</div>
-          ${detailsHtml}
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-slate-900 font-bold text-[11px] leading-tight">${escapeHtml(mapActionLabel(action))}</div>
+            <span class="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${outcomeClass}">${escapeHtml(outcome)}</span>
+          </div>
+
+          <div class="flex items-center flex-wrap gap-1 mt-1 text-[10px] text-slate-500">
+            <span class="font-semibold text-slate-700">${escapeHtml(actorName)}</span>
+            <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-semibold text-[9px]">${escapeHtml(actorRole)}</span>
+            <span class="px-1.5 py-0.2 rounded font-medium text-[9px] ${modeClass}">${escapeHtml(authMode)}</span>
+          </div>
+
+          <div class="text-[10px] text-slate-400 mt-0.5" title="${escapeHtml(rawTime)}">
+            ${escapeHtml(this.formatTanggalWib(rawTime))} · <span class="font-mono">${escapeHtml(rawTime)}</span>
+          </div>
+
+          ${diffHtml}
+          ${reasonHtml}
+
+          <div class="mt-1.5 text-[9px] font-mono text-slate-400 space-y-0.5 break-all">
+            <div>eventId: ${escapeHtml(eventId)}</div>
+            <div>corrId: ${escapeHtml(correlationId)} · v${escapeHtml(serviceVersion)}</div>
+          </div>
         </div>
       `;
     }).join('');
@@ -349,7 +450,6 @@ export const DetailView = {
 
     if (errNotes) errNotes.classList.add('hidden');
 
-    // 1. Kondisi: DRAFT atau REVISI_HANDOVER (Wewenang AM)
     if (proj.status === 'DRAFT' || proj.status === 'REVISI_HANDOVER') {
       btnApprove?.classList.add('hidden');
       btnReject?.classList.add('hidden');
@@ -381,12 +481,10 @@ export const DetailView = {
         charLabel.classList.toggle('hidden', !showReplyCounter);
         if (showReplyCounter) {
           charLabel.className = 'text-slate-400 font-semibold';
-          charLabel.textContent = 'Opsional (Max. 1000 karakter)';
+          charLabel.textContent = '0/1000 karakter (Opsional)';
         }
       }
-    }
-    // 2. Kondisi: UNDER_REVIEW (Wewenang Verifikasi PM)
-    else if (proj.status === 'UNDER_REVIEW') {
+    } else if (proj.status === 'UNDER_REVIEW') {
       btnHandover?.classList.add('hidden');
       btnApprove?.classList.toggle('hidden', !isPm);
       btnReject?.classList.toggle('hidden', !isPm);
@@ -417,9 +515,7 @@ export const DetailView = {
         charLabel.className = 'text-slate-400 font-semibold';
         charLabel.textContent = '0/20 karakter';
       }
-    }
-    // 3. Kondisi: REGISTERED (Kunci Selesai)
-    else if (proj.status === 'REGISTERED') {
+    } else if (proj.status === 'REGISTERED') {
       btnHandover?.classList.add('hidden');
       btnReject?.classList.add('hidden');
 
@@ -448,9 +544,6 @@ export const DetailView = {
     if (this.listenersInitialized) return;
     this.listenersInitialized = true;
 
-    // ========================================================================
-    // DELEGASI EVENT TUNGGAL UNTUK SELURUH KLIK TOMBOL LAYAR DETAIL
-    // ========================================================================
     document.addEventListener('click', async (e) => {
       // 1. BUKA MODAL KONFIRMASI HAPUS DRAF
       const btnDelete = e.target.closest('#btnDeleteProject');
@@ -468,7 +561,7 @@ export const DetailView = {
         return;
       }
 
-      // 3. TOMBOL KONFIRMASI HAPUS PERMANEN
+      // 3. TOMBOL KONFIRMASI HAPUS PERMANEN (AUDIT DELETE_DRAFT TETAP TERSIMPAN)
       const btnConfirmDelete = e.target.closest('#btnConfirmDeleteModal');
       if (btnConfirmDelete && this.activeProject) {
         const modal = document.getElementById('deleteConfirmModal');
@@ -476,14 +569,15 @@ export const DetailView = {
           btnConfirmDelete.disabled = true;
           btnConfirmDelete.innerHTML = '<span>Menghapus...</span>';
 
-          await deleteProject(this.activeProject.projectId);
+          const res = await deleteProject(this.activeProject.projectId);
           const deletedName = this.activeProject.projectName;
           this.activeProject = null;
 
           modal?.classList.add('hidden');
 
           if (typeof this.onToast === 'function') {
-            this.onToast(`Draf proyek "${deletedName}" berhasil dihapus permanen`);
+            const auditRef = res?.eventId ? ` [Audit: ${res.eventId.slice(0, 8)}...]` : '';
+            this.onToast(`Draf proyek "${deletedName}" dihapus permanen${auditRef}`);
           }
 
           if (typeof this.onDeleteSuccess === 'function') {
@@ -511,16 +605,22 @@ export const DetailView = {
         return;
       }
 
-      // 5. TOMBOL AJUKAN HANDOVER (AM KE PM)
+      // 5. TOMBOL AJUKAN HANDOVER (AM KE PM — TERUSKAN CATATAN BALASAN JIKA REVISI)
       const btnHandover = e.target.closest('#btnSubmitHandover');
       if (btnHandover && this.activeProject) {
         try {
           btnHandover.disabled = true;
-          const res = await handoverProject(this.activeProject.projectId);
-          this.activeProject = res.data || res;
+          const notesInput = document.getElementById('pmNotes');
+          const amNotes = this.activeProject.status === 'REVISI_HANDOVER'
+            ? (notesInput?.value?.trim() || '')
+            : '';
+          const idemKey = makeIdempotencyKey('handover', this.activeProject.projectId);
+          const res = await handoverProject(this.activeProject.projectId, amNotes, idemKey);
+          const updated = res.data || res;
 
           if (typeof this.onToast === 'function') {
-            this.onToast(`Proyek berhasil diserahkan ke PM (${this.activeProject.status})`);
+            const corr = res?.correlationId ? ` [${res.correlationId}]` : '';
+            this.onToast(`Proyek diserahkan ke PM (${updated.status})${corr}`);
           }
           await this.loadAndRender(this.activeProject.projectId, this.onToast);
         } catch (err) {
@@ -540,7 +640,7 @@ export const DetailView = {
         return;
       }
 
-      // 7. KLIK KARTU PO (UBAH STATUS UNGGAHAN PO FISIK)
+      // 7. KLIK KARTU PO (UBAH STATUS UNGGAHAN PO FISIK + SEGAR AUDIT)
       const poCard = e.target.closest('#poCardContainer');
       if (poCard && this.activeProject) {
         const currentUser = JSON.parse(localStorage.getItem('user') || '{"peran":"AM"}');
@@ -555,10 +655,13 @@ export const DetailView = {
           });
           this.activeProject = res.data || res;
           this.renderDocuments(this.activeProject);
+          this.renderTimeline(this.activeProject);
 
           if (typeof this.onToast === 'function') {
             this.onToast(
-              nextPoState ? 'Dokumen PO fisik berhasil diverifikasi. Blokir penagihan E2 dibuka.' : 'PO ditandai belum diunggah. Penagihan E2 diblokir.',
+              nextPoState
+                ? 'Dokumen PO fisik diverifikasi & tercatat di audit. Blokir penagihan E2 dibuka.'
+                : 'PO ditandai belum diunggah & tercatat di audit. Penagihan E2 diblokir.',
               !nextPoState
             );
           }
@@ -570,16 +673,18 @@ export const DetailView = {
         return;
       }
 
-      // 8. TOMBOL TERIMA & REGISTRASI PROYEK OLEH PM
+      // 8. TOMBOL TERIMA & REGISTRASI PROYEK OLEH PM (BR-02 / AU-01)
       const btnApprove = e.target.closest('#btnApprovePM');
       if (btnApprove && this.activeProject) {
         try {
           btnApprove.disabled = true;
-          const res = await approveProject(this.activeProject.projectId);
+          const idemKey = makeIdempotencyKey('approve', this.activeProject.projectId);
+          const res = await approveProject(this.activeProject.projectId, {}, idemKey);
           const updated = res.data || res;
 
           if (typeof this.onToast === 'function') {
-            this.onToast(`Proyek ${updated.canonicalCode || ''} resmi REGISTERED`);
+            const auditRef = res?.eventId ? ` [Event: ${res.eventId.slice(0, 8)}...]` : '';
+            this.onToast(`Proyek ${updated.canonicalCode || ''} resmi REGISTERED${auditRef}`);
           }
           await this.loadAndRender(this.activeProject.projectId, this.onToast);
         } catch (err) {
@@ -591,7 +696,7 @@ export const DetailView = {
         return;
       }
 
-      // 9. TOMBOL TOLAK (BUTUH REVISI) OLEH PM
+      // 9. TOMBOL TOLAK (BUTUH REVISI) OLEH PM (BR-02 / AU-02)
       const btnReject = e.target.closest('#btnRejectPM');
       if (btnReject && this.activeProject) {
         const notesInput = document.getElementById('pmNotes');
@@ -600,7 +705,7 @@ export const DetailView = {
 
         if (notes.length < 20) {
           if (errEl) {
-            errEl.textContent = 'Catatan revisi wajib diisi minimal 20 karakter.';
+            errEl.textContent = `Catatan revisi wajib diisi minimal 20 karakter (saat ini ${notes.length} karakter).`;
             errEl.className = 'text-rose-600 font-bold';
             errEl.classList.remove('hidden');
           }
@@ -612,11 +717,13 @@ export const DetailView = {
 
         try {
           btnReject.disabled = true;
-          await rejectProject(this.activeProject.projectId, notes);
+          const idemKey = makeIdempotencyKey('reject', this.activeProject.projectId);
+          const res = await rejectProject(this.activeProject.projectId, notes, idemKey);
           if (notesInput) notesInput.value = '';
 
           if (typeof this.onToast === 'function') {
-            this.onToast('Handover dikembalikan ke AM untuk revisi');
+            const auditRef = res?.eventId ? ` [Event: ${res.eventId.slice(0, 8)}...]` : '';
+            this.onToast(`Handover dikembalikan ke AM untuk revisi${auditRef}`);
           }
           await this.loadAndRender(this.activeProject.projectId, this.onToast);
         } catch (err) {
@@ -629,7 +736,7 @@ export const DetailView = {
       }
     });
 
-    // SAKELAR DOKUMEN LENGKAP MANUAL (WI-01)
+    // SAKELAR DOKUMEN LENGKAP MANUAL (WI-01 + SEGAR AUDIT)
     document.addEventListener('change', async (e) => {
       if (e.target.id === 'toggleDocsComplete' && this.activeProject) {
         try {
@@ -639,6 +746,7 @@ export const DetailView = {
           });
           this.activeProject = res.data || res;
           this.renderDocuments(this.activeProject);
+          this.renderTimeline(this.activeProject);
 
           if (typeof this.onToast === 'function') {
             this.onToast(`Status kelengkapan WI-01 ditandai: ${nextState ? 'Lengkap' : 'Belum Lengkap'}`);
@@ -651,19 +759,25 @@ export const DetailView = {
       }
     });
 
-    // PENGHITUNG KARAKTER CATATAN REVISI PM
+    // PENGHITUNG KARAKTER CATATAN (PM REVISI MIN 20 VS AM BALASAN OPSIONAL)
     document.addEventListener('input', (e) => {
       if (e.target.id === 'pmNotes') {
         const charLabel = document.getElementById('charCountLabel');
         const len = e.target.value.trim().length;
-        if (charLabel) {
-          if (len >= 20) {
-            charLabel.className = 'text-emerald-600 font-semibold';
-            charLabel.textContent = `${len}/20 karakter (Valid)`;
-          } else {
-            charLabel.className = 'text-slate-400 font-medium';
-            charLabel.textContent = `${len}/20 karakter (Kurang ${20 - len})`;
-          }
+        if (!charLabel) return;
+
+        if (this.activeProject?.status === 'REVISI_HANDOVER') {
+          charLabel.className = 'text-slate-400 font-semibold';
+          charLabel.textContent = `${len}/1000 karakter (Opsional)`;
+          return;
+        }
+
+        if (len >= 20) {
+          charLabel.className = 'text-emerald-600 font-semibold';
+          charLabel.textContent = `${len}/20 karakter (Valid)`;
+        } else {
+          charLabel.className = 'text-slate-400 font-medium';
+          charLabel.textContent = `${len}/20 karakter (Kurang ${20 - len})`;
         }
       }
     });
