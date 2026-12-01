@@ -2,7 +2,25 @@
 import { DashboardView } from './views/dashboard.js';
 import { FormView } from './views/form.js';
 import { DetailView } from './views/detail.js';
-import { fetchEmployees, fetchProjectIntakeDetail, fetchProjects, loginF1 } from './api.js';
+import {
+  demoSwitchAccount,
+  fetchAuditLogs,
+  fetchAuthSession,
+  fetchEmployees,
+  fetchProjectIntakeDetail,
+  fetchProjects,
+  loginF1,
+  loginF1Strict
+} from './api.js';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 class AppRouter {
   constructor() {
@@ -15,8 +33,8 @@ class AppRouter {
     this.pmCandidates = [];
     this.isF2Live = false;
     this.livePmAccounts = [];
+    this.auditPage = 1;
 
-    // Profil awal AM dari sesi lokal atau default
     this.amAccount = {
       akunId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
       employeeId: null,
@@ -38,6 +56,8 @@ class AppRouter {
         ? { employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01' }
         : {})
     } : this.amAccount;
+
+    this.authMode = localStorage.getItem('authMode') || 'DEMO_LOCAL';
   }
 
   showToast(message, isError = false) {
@@ -46,7 +66,6 @@ class AppRouter {
     if (!toast || !toastMsg) return;
 
     toastMsg.textContent = message;
-
     if (isError) {
       toast.className = 'fixed top-16 right-8 bg-rose-900 text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-medium z-50 flex items-center border border-rose-700 transition-all duration-300';
     } else {
@@ -54,11 +73,53 @@ class AppRouter {
     }
 
     toast.classList.remove('hidden');
-
     if (this._toastTimer) clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => {
       toast.classList.add('hidden');
-    }, 4000);
+    }, 4500);
+  }
+
+  setActiveNav(activeId) {
+    const navIds = ['navProjectIntake', 'navAuditLog'];
+    navIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === activeId) {
+        el.className = 'w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-slate-800 text-white font-medium text-xs shadow-sm transition';
+      } else {
+        el.className = 'w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/70 hover:text-white font-medium text-xs transition';
+      }
+    });
+  }
+
+  updateAuthModeBadges(authMode = this.authMode) {
+    this.authMode = authMode || 'DEMO_LOCAL';
+    localStorage.setItem('authMode', this.authMode);
+
+    const sidebarBadge = document.getElementById('sidebarAuthBadge');
+    const topBarBadge = document.getElementById('topBarAuthMode');
+    const isF1Live = this.authMode === 'F1_LIVE_API';
+
+    if (sidebarBadge) {
+      if (isF1Live) {
+        sidebarBadge.textContent = 'F-1 Live JWT';
+        sidebarBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else {
+        sidebarBadge.textContent = 'Mode Demo Lokal';
+        sidebarBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+    }
+
+    if (topBarBadge) {
+      const roleLabel = this.currentUser?.peran || 'AM';
+      if (isF1Live) {
+        topBarBadge.textContent = `F-1 Live JWT · ${roleLabel} (${this.currentUser?.namaLengkap || 'Terautentikasi'})`;
+        topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+      } else {
+        topBarBadge.textContent = `Mode Demo Lokal · ${roleLabel} (${this.currentUser?.namaLengkap || 'Simulasi'})`;
+        topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+      }
+    }
   }
 
   async loadComponents() {
@@ -99,7 +160,6 @@ class AppRouter {
         : currentUser.peran === 'PM' ? 'Project Manager' : (currentUser.peran || 'Pengguna');
     }
 
-    // Avatar inisial: FL untuk Fikri, AM untuk Account Manager resmi F1
     if (avatarEl && currentUser.namaLengkap) {
       let initials = 'AM';
       if (currentUser.namaLengkap.includes('Fikri')) {
@@ -114,6 +174,7 @@ class AppRouter {
 
     const accountSwitcher = document.getElementById('accountSwitcher');
     if (accountSwitcher) accountSwitcher.value = this.getAccountKey(currentUser);
+    this.updateAuthModeBadges(this.authMode);
   }
 
   getDefaultPmAccount() {
@@ -149,24 +210,17 @@ class AppRouter {
     const accountSwitcher = document.getElementById('accountSwitcher');
     if (!accountSwitcher) return;
 
-    // Bersihkan opsi lama dan tetapkan nama AM aktif
     const amDisplayName = this.amAccount.namaLengkap.replace(' (AM)', '');
     accountSwitcher.replaceChildren(new Option(`AM · ${amDisplayName}`, 'AM'));
 
-    // Masukkan hanya akun PM resmi
     this.getPmAccounts().forEach(account => {
       accountSwitcher.add(new Option(`PM · ${account.namaLengkap}`, this.getAccountKey(account)));
     });
 
     const validKeys = Array.from(accountSwitcher.options).map(opt => opt.value);
-    if (validKeys.includes(selectedKey)) {
-      accountSwitcher.value = selectedKey;
-    } else {
-      accountSwitcher.value = 'AM';
-    }
+    accountSwitcher.value = validKeys.includes(selectedKey) ? selectedKey : 'AM';
   }
 
-  // Sinkronisasi SDM dari F2: HANYA saring Project Manager
   async syncAccountsWithF2() {
     try {
       const res = await fetchEmployees();
@@ -175,7 +229,6 @@ class AppRouter {
 
       if (isLive && items.length > 0) {
         this.isF2Live = true;
-
         const pms = items.filter(emp => {
           const title = (emp.namaJabatan || emp.jobTitle || '').toLowerCase();
           return (
@@ -184,7 +237,6 @@ class AppRouter {
             title.includes('pm')
           ) && !title.includes('junior');
         });
-
         const targetList = pms.length > 0 ? pms : items;
 
         this.livePmAccounts = targetList.map(pm => {
@@ -203,16 +255,6 @@ class AppRouter {
 
         localStorage.removeItem('pmAccounts');
         this.pmAccounts = [];
-
-        if (this.currentUser.peran === 'PM') {
-          const matchingLivePm = this.livePmAccounts.find(p => p.employeeId === this.currentUser.employeeId);
-          if (!matchingLivePm && this.livePmAccounts.length > 0) {
-            this.currentUser = this.livePmAccounts[0];
-            localStorage.setItem('user', JSON.stringify(this.currentUser));
-            this.updateSidebarProfile(this.currentUser);
-          }
-        }
-
         this.renderAccountSwitcher();
       } else {
         this.isF2Live = false;
@@ -274,10 +316,11 @@ class AppRouter {
     this.renderAccountSwitcher(this.getAccountKey(account));
     document.getElementById('addPmAccountPanel')?.classList.add('hidden');
     document.getElementById('btnAddPmAccount')?.setAttribute('aria-expanded', 'false');
-    this.switchAccount(this.getAccountKey(account));
+    await this.switchAccount(this.getAccountKey(account));
   }
 
-  switchAccount(accountKey) {
+  // Switch Akun Demo Lokal: wajib memperbarui token Bearer via /api/v1/auth/demo-switch
+  async switchAccount(accountKey) {
     let selectedAccount = null;
 
     if (accountKey === 'AM') {
@@ -288,23 +331,139 @@ class AppRouter {
 
     if (!selectedAccount) return;
 
-    this.currentUser = selectedAccount;
-    localStorage.setItem('user', JSON.stringify(selectedAccount));
+    try {
+      const switchRes = await demoSwitchAccount({
+        role: selectedAccount.peran,
+        akunId: selectedAccount.akunId,
+        employeeId: selectedAccount.employeeId,
+        namaLengkap: selectedAccount.namaLengkap,
+        email: selectedAccount.email
+      });
 
-    DashboardView.currentPage = 1;
-    this.updateSidebarProfile(selectedAccount);
-    this.navigateToDashboard();
-    this.showToast(`Beralih ke akun ${selectedAccount.peran === 'AM' ? `Account Manager · ${selectedAccount.namaLengkap}` : `PM · ${selectedAccount.namaLengkap}`}`);
+      localStorage.setItem('token', switchRes.accessToken || switchRes.token);
+      this.currentUser = {
+        ...selectedAccount,
+        ...(switchRes.user || {})
+      };
+      localStorage.setItem('user', JSON.stringify(this.currentUser));
+      this.updateAuthModeBadges(switchRes.authMode || 'DEMO_LOCAL');
+
+      DashboardView.currentPage = 1;
+      this.updateSidebarProfile(this.currentUser);
+      if (this.currentView === 'audit') {
+        await this.navigateToAuditLogs();
+      } else {
+        await this.navigateToDashboard();
+      }
+      this.showToast(`[Mode Demo Lokal] Beralih ke ${this.currentUser.peran} · ${this.currentUser.namaLengkap}`);
+    } catch (err) {
+      this.showToast(err.message || 'Gagal beralih akun demo lokal', true);
+    }
   }
 
-  // Sinkronisasi Sesi Autentikasi dengan API F1
-  async syncProfileWithF1() {
+  // Modal Login F-1 Live (Strict — Tidak Diam-Diam Fallback ke Demo)
+  openF1LoginModal() {
+    const modal = document.getElementById('f1LoginModal');
+    const errBox = document.getElementById('f1LoginError');
+    if (errBox) {
+      errBox.textContent = '';
+      errBox.classList.add('hidden');
+    }
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+  }
+
+  closeF1LoginModal() {
+    const modal = document.getElementById('f1LoginModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  async handleF1LoginSubmit(e) {
+    e.preventDefault();
+    const usernameInput = document.getElementById('f1EmailOrUsername');
+    const passwordInput = document.getElementById('f1Password');
+    const errBox = document.getElementById('f1LoginError');
+    const submitBtn = document.getElementById('btnSubmitF1Login');
+
+    const emailOrUsername = usernameInput?.value?.trim() || '';
+    const password = passwordInput?.value || '';
+
+    if (errBox) {
+      errBox.textContent = '';
+      errBox.classList.add('hidden');
+    }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menghubungi F-1...';
+    }
+
+    try {
+      const authData = await loginF1Strict(emailOrUsername, password);
+      localStorage.setItem('token', authData.accessToken || authData.token);
+
+      const f1User = {
+        akunId: authData.user.akunId,
+        employeeId: authData.user.employeeId || null,
+        namaLengkap: authData.user.namaLengkap || emailOrUsername,
+        email: authData.user.email || emailOrUsername,
+        peran: authData.user.peran || 'AM',
+        roleCode: authData.user.roleCode || authData.user.peran || 'AM'
+      };
+
+      this.currentUser = f1User;
+      if (f1User.peran === 'AM') {
+        this.amAccount = f1User;
+      }
+      localStorage.setItem('user', JSON.stringify(f1User));
+      this.updateAuthModeBadges(authData.authMode || 'F1_LIVE_API');
+      this.renderAccountSwitcher();
+      this.updateSidebarProfile(f1User);
+      this.closeF1LoginModal();
+
+      if (this.currentView === 'audit') {
+        await this.navigateToAuditLogs();
+      } else {
+        await this.navigateToDashboard();
+      }
+      this.showToast(`[F-1 Live JWT] Login berhasil sebagai ${f1User.namaLengkap} (${f1User.peran})`);
+    } catch (err) {
+      if (errBox) {
+        errBox.textContent = err.message || 'Gagal autentikasi ke layanan F-1.';
+        errBox.classList.remove('hidden');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Masuk via F-1 Live';
+      }
+    }
+  }
+
+  // Inisialisasi sesi awal: jaga sesi aktif yang sudah sah, atau buat token awal jika belum ada
+  async ensureInitialSession() {
+    const existingToken = localStorage.getItem('token');
+    if (existingToken) {
+      try {
+        const session = await fetchAuthSession();
+        if (session?.authenticated && session?.actor) {
+          this.updateAuthModeBadges(session.authMode || this.authMode);
+          return;
+        }
+      } catch {
+        // lanjut membuat sesi baru
+      }
+    }
+
+    // Coba login F-1 default; jika F-1 offline otomatis mendapat token fallback/demo
     try {
       const authData = await loginF1('account.manager', 'Password123!');
       if (authData?.user) {
         localStorage.setItem('token', authData.accessToken || authData.token);
-
-        // Bedakan nama tampilan berdasarkan source F1 Live vs Local Fallback
         const isLive = authData.source === 'F1_LIVE_API';
         const activeName = isLive
           ? 'Account Manager'
@@ -318,37 +477,21 @@ class AppRouter {
           peran: 'AM',
           roleCode: authData.user.roleCode || 'AM'
         };
-
-        if (this.currentUser.peran === 'AM') {
-          this.currentUser = this.amAccount;
-          localStorage.setItem('user', JSON.stringify(this.amAccount));
-          this.updateSidebarProfile(this.currentUser);
-        }
-
-        this.renderAccountSwitcher();
-        console.log(`[D1] Profil AM sinkron (${authData.source}):`, this.amAccount.namaLengkap);
-      }
-    } catch (err) {
-      console.warn('[D1] Koneksi login gagal, menerapkan fallback lokal Fikri:', err.message);
-      this.amAccount = {
-        akunId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
-        employeeId: null,
-        namaLengkap: 'Fikri Lazuardi Fadilla (AM)',
-        email: 'fikri.lazuardi@anaheimnimbus.co.id',
-        peran: 'AM',
-        roleCode: 'AM'
-      };
-      if (this.currentUser.peran === 'AM') {
         this.currentUser = this.amAccount;
-        localStorage.setItem('user', JSON.stringify(this.amAccount));
+        localStorage.setItem('user', JSON.stringify(this.currentUser));
+        this.updateAuthModeBadges(authData.authMode || (isLive ? 'F1_LIVE_API' : 'DEMO_LOCAL'));
+        this.renderAccountSwitcher();
         this.updateSidebarProfile(this.currentUser);
       }
-      this.renderAccountSwitcher();
+    } catch (err) {
+      console.warn('[D1] Gagal inisialisasi sesi awal, mengaktifkan demo-switch AM:', err.message);
+      await this.switchAccount('AM');
     }
   }
 
   async navigateToDashboard() {
     this.currentView = 'dashboard';
+    this.setActiveNav('navProjectIntake');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Dasbor proyek';
     this.appContent.innerHTML = this.templates.dashboard;
 
@@ -379,18 +522,10 @@ class AppRouter {
         }
 
         const headers = [
-          'Kode Proyek',
-          'ID Proyek (UUID)',
-          'Nama Proyek',
-          'Klien',
-          'Account Manager (AM)',
-          'Project Manager (PM)',
-          'Estimasi Mulai',
-          'Estimasi Selesai',
-          'Nilai Indikatif (Rp)',
-          'Status Proyek',
-          'Dokumen Lengkap (WI-01)',
-          'PO Diterima'
+          'Kode Proyek', 'ID Proyek (UUID)', 'Nama Proyek', 'Klien',
+          'Account Manager (AM)', 'Project Manager (PM)', 'Estimasi Mulai',
+          'Estimasi Selesai', 'Nilai Indikatif (Rp)', 'Status Proyek',
+          'Dokumen Lengkap (WI-01)', 'PO Diterima'
         ];
 
         const rows = projects.map(p => [
@@ -412,7 +547,6 @@ class AppRouter {
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-
         const todayStr = new Date().toISOString().slice(0, 10);
         link.setAttribute('href', url);
         link.setAttribute('download', `Daftar_Proyek_Intake_${todayStr}.csv`);
@@ -452,12 +586,210 @@ class AppRouter {
     );
   }
 
+  // Halaman Jejak Audit Global (Membaca GET /api/v1/audit-logs - AU-04)
+  async navigateToAuditLogs() {
+    this.currentView = 'audit';
+    this.setActiveNav('navAuditLog');
+    if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Jejak Audit (Append-Only)';
+
+    this.appContent.innerHTML = `
+      <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div class="flex items-center space-x-2.5">
+              <h1 class="text-xl font-bold text-slate-900">Jejak Audit Perubahan Penting</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                Append-Only · Hanya Baca
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+              Menampilkan 8 elemen audit permanen dari SQLite (persisten pasca-restart server, tidak dapat diubah/dihapus).
+            </p>
+          </div>
+          <button id="btnRefreshAudit" type="button" class="inline-flex items-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <span>↻ Muat Ulang Audit</span>
+          </button>
+        </div>
+
+        <!-- Bar Filter Audit -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs grid grid-cols-1 md:grid-cols-5 gap-3">
+          <input id="auditFilterObjectId" type="text" placeholder="Filter Object / Project ID..." class="md:col-span-2 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <select id="auditFilterAction" class="border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Semua Aksi</option>
+            <option value="CREATE_DRAFT">CREATE_DRAFT</option>
+            <option value="UPDATE_DRAFT">UPDATE_DRAFT</option>
+            <option value="HANDOVER">HANDOVER</option>
+            <option value="APPROVE_HANDOVER">APPROVE_HANDOVER</option>
+            <option value="APPROVE_HANDOVER_RETRY">APPROVE_HANDOVER_RETRY</option>
+            <option value="REJECT_HANDOVER">REJECT_HANDOVER</option>
+            <option value="DELETE_DRAFT">DELETE_DRAFT</option>
+            <option value="UPDATE_DOC_STATUS">UPDATE_DOC_STATUS</option>
+            <option value="ATTEMPT_DELETE_AUDIT_LOG">ATTEMPT_DELETE_AUDIT_LOG</option>
+          </select>
+          <select id="auditFilterOutcome" class="border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Semua Hasil</option>
+            <option value="SUCCESS">SUCCESS</option>
+            <option value="REJECTED">REJECTED</option>
+            <option value="IDEMPOTENT_REPLAY">IDEMPOTENT_REPLAY</option>
+          </select>
+          <select id="auditFilterOrder" class="border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="desc">Terbaru Dulu</option>
+            <option value="asc">Terlama Dulu</option>
+          </select>
+        </div>
+
+        <!-- Tabel Jejak Audit -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="px-4 py-3">Waktu (WIB) & Event ID</th>
+                  <th class="px-4 py-3">Pelaku & Mode</th>
+                  <th class="px-4 py-3">Aksi & Objek</th>
+                  <th class="px-4 py-3">Sebelum → Sesudah</th>
+                  <th class="px-4 py-3">Hasil & Alasan</th>
+                  <th class="px-4 py-3">Korelasi & Layanan</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody" class="divide-y divide-slate-100 text-xs">
+                <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat catatan jejak audit...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+            <span id="auditPaginationInfo">Memuat...</span>
+            <div class="flex space-x-2">
+              <button id="btnAuditPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold">← Sebelumnya</button>
+              <button id="btnAuditNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold">Berikutnya →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const reload = () => {
+      this.auditPage = 1;
+      this.renderAuditLogTable();
+    };
+
+    document.getElementById('btnRefreshAudit')?.addEventListener('click', () => this.renderAuditLogTable());
+    document.getElementById('auditFilterObjectId')?.addEventListener('change', reload);
+    document.getElementById('auditFilterAction')?.addEventListener('change', reload);
+    document.getElementById('auditFilterOutcome')?.addEventListener('change', reload);
+    document.getElementById('auditFilterOrder')?.addEventListener('change', reload);
+
+    document.getElementById('btnAuditPrev')?.addEventListener('click', () => {
+      if (this.auditPage > 1) {
+        this.auditPage -= 1;
+        this.renderAuditLogTable();
+      }
+    });
+    document.getElementById('btnAuditNext')?.addEventListener('click', () => {
+      this.auditPage += 1;
+      this.renderAuditLogTable();
+    });
+
+    await this.renderAuditLogTable();
+  }
+
+  async renderAuditLogTable() {
+    const tbody = document.getElementById('auditTableBody');
+    const infoEl = document.getElementById('auditPaginationInfo');
+    const prevBtn = document.getElementById('btnAuditPrev');
+    const nextBtn = document.getElementById('btnAuditNext');
+    if (!tbody) return;
+
+    const objectId = document.getElementById('auditFilterObjectId')?.value?.trim() || '';
+    const action = document.getElementById('auditFilterAction')?.value || '';
+    const outcome = document.getElementById('auditFilterOutcome')?.value || '';
+    const order = document.getElementById('auditFilterOrder')?.value || 'desc';
+
+    try {
+      const res = await fetchAuditLogs({
+        page: this.auditPage,
+        limit: 10,
+        order,
+        objectId: objectId || undefined,
+        action: action || undefined,
+        outcome: outcome || undefined
+      });
+
+      const logs = res.data || [];
+      const meta = res.meta || { page: 1, total: logs.length, totalPages: 1 };
+
+      if (infoEl) {
+        infoEl.textContent = `Halaman ${meta.page} dari ${meta.totalPages} · Total ${meta.total} peristiwa audit`;
+      }
+      if (prevBtn) prevBtn.disabled = meta.page <= 1;
+      if (nextBtn) nextBtn.disabled = meta.page >= meta.totalPages;
+
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada catatan audit yang cocok dengan filter.</td></tr>';
+        return;
+      }
+
+      const summarizeState = (state) => {
+        if (!state || typeof state !== 'object') return '—';
+        const parts = [];
+        if (state.status) parts.push(`status=${state.status}`);
+        if (state.canonicalCode) parts.push(`kode=${state.canonicalCode}`);
+        if (typeof state.poReceived === 'boolean') parts.push(`PO=${state.poReceived}`);
+        if (state.projectName && parts.length < 3) parts.push(`nama="${state.projectName}"`);
+        return parts.length > 0 ? parts.join(', ') : JSON.stringify(state).slice(0, 80);
+      };
+
+      const outcomeBadge = (oc) => {
+        if (oc === 'SUCCESS') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (oc === 'REJECTED') return 'bg-rose-50 text-rose-700 border-rose-200';
+        if (oc === 'IDEMPOTENT_REPLAY') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      };
+
+      tbody.innerHTML = logs.map((item) => `
+        <tr class="hover:bg-slate-50/80 align-top">
+          <td class="px-4 py-3 whitespace-nowrap">
+            <div class="font-mono text-[11px] font-semibold text-slate-800">${escapeHtml(item.timestamp)}</div>
+            <div class="font-mono text-[10px] text-slate-400 mt-0.5 truncate max-w-[190px]" title="${escapeHtml(item.eventId)}">${escapeHtml(item.eventId)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(item.actor?.name || item.actor?.userId || '—')}</div>
+            <div class="flex items-center flex-wrap gap-1 mt-1">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">${escapeHtml(item.actor?.role || 'SYSTEM')}</span>
+              <span class="px-1.5 py-0.5 rounded ${item.actor?.authMode === 'F1_LIVE_API' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-medium text-[10px]">${escapeHtml(item.actor?.authMode || 'DEMO_LOCAL')}</span>
+            </div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="font-mono font-bold text-blue-700 text-[11px]">${escapeHtml(item.action)}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.entityType)}</div>
+            <div class="font-mono text-[10px] text-slate-400 truncate max-w-[160px]" title="${escapeHtml(item.objectId)}">${escapeHtml(item.objectId || '—')}</div>
+          </td>
+          <td class="px-4 py-3 max-w-[230px]">
+            <div class="text-[10px] text-slate-500"><span class="font-semibold text-slate-700">Sebelum:</span> ${escapeHtml(summarizeState(item.before))}</div>
+            <div class="text-[10px] text-slate-600 mt-1"><span class="font-semibold text-slate-800">Sesudah:</span> ${escapeHtml(summarizeState(item.after))}</div>
+          </td>
+          <td class="px-4 py-3 max-w-[240px]">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${outcomeBadge(item.outcome)}">${escapeHtml(item.outcome)}</span>
+            <p class="text-[11px] text-slate-600 mt-1 leading-snug">${escapeHtml(item.reason || item.details || '—')}</p>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <div class="font-mono text-[10px] text-slate-700 truncate max-w-[170px]" title="${escapeHtml(item.correlationId || '')}">${escapeHtml(item.correlationId || '—')}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.service?.name || 'd1-project-intake')} v${escapeHtml(item.service?.version || '0.3.0')}</div>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-rose-600">${escapeHtml(err.message || 'Gagal memuat jejak audit')}</td></tr>`;
+    }
+  }
+
   async navigateToCreate() {
     if (this.currentUser.peran !== 'AM') {
       this.showToast('Hanya akun AM yang dapat membuat proyek', true);
       return;
     }
     this.currentView = 'create';
+    this.setActiveNav('navProjectIntake');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Draf proyek baru';
     this.appContent.innerHTML = this.templates.form;
 
@@ -472,6 +804,7 @@ class AppRouter {
       return;
     }
     this.currentView = 'edit';
+    this.setActiveNav('navProjectIntake');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Ubah draf proyek';
     this.appContent.innerHTML = this.templates.form;
 
@@ -531,6 +864,7 @@ class AppRouter {
 
   async navigateToDetail(projectId) {
     this.currentView = 'detail';
+    this.setActiveNav('navProjectIntake');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Detail proyek';
     this.appContent.innerHTML = this.templates.detail;
 
@@ -556,6 +890,11 @@ class AppRouter {
       });
     });
 
+    document.getElementById('navAuditLog')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.navigateToAuditLogs();
+    });
+
     document.getElementById('breadcrumbRoot')?.addEventListener('click', () => {
       this.navigateToDashboard();
     });
@@ -565,6 +904,13 @@ class AppRouter {
       location.reload();
     });
 
+    // Modal Login F-1 Live
+    document.getElementById('btnOpenF1Login')?.addEventListener('click', () => this.openF1LoginModal());
+    document.getElementById('btnCloseF1Modal')?.addEventListener('click', () => this.closeF1LoginModal());
+    document.getElementById('btnCancelF1Modal')?.addEventListener('click', () => this.closeF1LoginModal());
+    document.getElementById('f1LoginForm')?.addEventListener('submit', (e) => this.handleF1LoginSubmit(e));
+
+    // Switch Akun Demo Lokal
     document.getElementById('accountSwitcher')?.addEventListener('change', (event) => {
       this.switchAccount(event.target.value);
     });
@@ -594,9 +940,10 @@ class AppRouter {
       document.getElementById('btnAddPmAccount')?.setAttribute('aria-expanded', 'false');
     });
 
-    await this.navigateToDashboard();
+    // Pastikan token aktif sah sebelum merender data terautentikasi
+    await this.ensureInitialSession();
     await this.syncAccountsWithF2();
-    await this.syncProfileWithF1();
+    await this.navigateToDashboard();
   }
 }
 
