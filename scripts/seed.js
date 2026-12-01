@@ -1,15 +1,16 @@
-// scripts/seed.js - Inisialisasi Data Awal Basis Data SQLite Prisma D1 (Mode Offline Kelompok D1)
+// scripts/seed.js - Inisialisasi Data Awal & Jejak Audit 8 Elemen Modul D-1
 const prisma = require('../src/prisma');
+const pkg = require('../package.json');
 
 const F2_BASE = process.env.F2_API_URL || 'http://localhost:8080';
+const SERVICE_NAME = pkg.name || 'd1-project-intake';
+const SERVICE_VERSION = pkg.version || '0.3.0';
 
-// 1. Akun AM Tunggal Kelompok D1 (F1 Auth)
 const DEFAULT_AM = {
   akunId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
   namaLengkap: 'Fikri Lazuardi Fadilla'
 };
 
-// 2. Daftar Default PM Kelompok D1 (Digunakan saat F2 offline)
 const DEFAULT_PMS = [
   { employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01', namaLengkap: 'Haekal Khadafy' },
   { employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a02', namaLengkap: 'Rama Sadea Putra' },
@@ -18,7 +19,6 @@ const DEFAULT_PMS = [
   { employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a05', namaLengkap: 'Fadhilah Aditya Ahmad' }
 ];
 
-// Helper untuk mengambil referensi SDM live jika server F2 sedang berjalan
 async function fetchEmployeesFromF2() {
   try {
     const controller = new AbortController();
@@ -43,7 +43,6 @@ async function fetchEmployeesFromF2() {
   } catch (err) {
     console.log(`[MODE MANDIRI D1] Server F2 offline (${err.message}). Menggunakan daftar PM anggota D1.`);
   }
-
   return DEFAULT_PMS;
 }
 
@@ -57,17 +56,17 @@ async function main() {
   console.log('--- 2. Memeriksa ketersediaan API hulu F2 ---');
   const availablePMs = await fetchEmployeesFromF2();
 
-  const pm1 = availablePMs[0] || DEFAULT_PMS[0]; // Haekal Khadafy
-  const pm2 = availablePMs[1] || DEFAULT_PMS[1]; // Rama Sadea Putra
-  const pm3 = availablePMs[2] || DEFAULT_PMS[2]; // Muhammad Yafi Nasrulloh
-  const pm4 = availablePMs[3] || DEFAULT_PMS[3]; // Nayara Christony Paul Barriga
+  const pm1 = availablePMs[0] || DEFAULT_PMS[0];
+  const pm2 = availablePMs[1] || DEFAULT_PMS[1];
+  const pm3 = availablePMs[2] || DEFAULT_PMS[2];
+  const pm4 = availablePMs[3] || DEFAULT_PMS[3];
 
-  console.log('--- 3. Mengisi data proyek representatif Kelompok D1 (4 Siklus Status) ---');
+  console.log('--- 3. Mengisi 4 proyek fiktif & jejak audit lengkap (8 elemen) ---');
 
   const SEED_PROJECTS = [
-    // 1. Proyek Kanonis Acuan (Status: REGISTERED, Kode Resmi: 202601)
+    // 1. REGISTERED (Kode Resmi 202601)
     {
-      projectId: '01924b1e-7f32-7a81-9b12-45e8a1234567', // ID pengujian konsumen
+      projectId: '01924b1e-7f32-7a81-9b12-45e8a1234567',
       canonicalCode: '202601',
       projectName: 'Implementasi Sistem ERP Cloud Phase 1',
       clientId: 'PTFIKRI',
@@ -89,28 +88,43 @@ async function main() {
         {
           auditLogId: 'LOG-202601-01',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'CREATE_DRAFT',
           details: `Draf proyek dibuat oleh AM (${DEFAULT_AM.namaLengkap})`,
+          beforeState: null,
+          afterState: { status: 'DRAFT', canonicalCode: null },
+          correlationId: 'seed-202601-01',
           timestamp: new Date('2026-02-15T08:30:00+07:00')
         },
         {
           auditLogId: 'LOG-202601-02',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'HANDOVER',
           details: `AM mengajukan berkas handover ke PM (${pm1.namaLengkap})`,
+          beforeState: { status: 'DRAFT' },
+          afterState: { status: 'UNDER_REVIEW' },
+          correlationId: 'seed-202601-02',
           timestamp: new Date('2026-02-16T09:15:00+07:00')
         },
         {
           auditLogId: 'LOG-202601-03',
           actorUserId: pm1.employeeId,
-          action: 'APPROVE',
+          actorName: pm1.namaLengkap,
+          actorRole: 'PM',
+          action: 'APPROVE_HANDOVER',
           details: `PM (${pm1.namaLengkap}) menyetujui handover. Kode resmi 202601 diterbitkan.`,
+          beforeState: { status: 'UNDER_REVIEW', canonicalCode: null },
+          afterState: { status: 'REGISTERED', canonicalCode: '202601', poReceived: true },
+          correlationId: 'seed-202601-03',
           timestamp: new Date('2026-02-18T10:00:00+07:00')
         }
       ]
     },
 
-    // 2. Status UNDER_REVIEW (Dalam Pemeriksaan PM, Kode Masih null/—)
+    // 2. UNDER_REVIEW (Siap diuji PM Approve/Reject)
     {
       projectId: '01924b1e-7f32-7a81-9b12-45e8a1234002',
       canonicalCode: null,
@@ -134,21 +148,31 @@ async function main() {
         {
           auditLogId: 'LOG-202602-01',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'CREATE_DRAFT',
           details: `Draf proyek dibuat oleh AM (${DEFAULT_AM.namaLengkap})`,
+          beforeState: null,
+          afterState: { status: 'DRAFT', canonicalCode: null },
+          correlationId: 'seed-202602-01',
           timestamp: new Date('2026-10-18T08:00:00+07:00')
         },
         {
           auditLogId: 'LOG-202602-02',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'HANDOVER',
           details: `Diajukan ke PM (${pm2.namaLengkap}) untuk verifikasi dokumen`,
+          beforeState: { status: 'DRAFT' },
+          afterState: { status: 'UNDER_REVIEW' },
+          correlationId: 'seed-202602-02',
           timestamp: new Date('2026-10-18T09:15:00+07:00')
         }
       ]
     },
 
-    // 3. Status REVISI_HANDOVER (Ditolak PM dengan Catatan Wajib)
+    // 3. REVISI_HANDOVER (Ditolak PM dengan Catatan >= 20 Karakter)
     {
       projectId: '01924b1e-7f32-7a81-9b12-45e8a1234003',
       canonicalCode: null,
@@ -172,28 +196,46 @@ async function main() {
         {
           auditLogId: 'LOG-202603-01',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'CREATE_DRAFT',
           details: `Draf proyek dibuat oleh AM (${DEFAULT_AM.namaLengkap})`,
+          beforeState: null,
+          afterState: { status: 'DRAFT', canonicalCode: null },
+          correlationId: 'seed-202603-01',
           timestamp: new Date('2026-10-19T10:00:00+07:00')
         },
         {
           auditLogId: 'LOG-202603-02',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'HANDOVER',
           details: `Diajukan ke PM (${pm3.namaLengkap})`,
+          beforeState: { status: 'DRAFT' },
+          afterState: { status: 'UNDER_REVIEW' },
+          correlationId: 'seed-202603-02',
           timestamp: new Date('2026-10-20T11:00:00+07:00')
         },
         {
           auditLogId: 'LOG-202603-03',
           actorUserId: pm3.employeeId,
-          action: 'REJECT',
+          actorName: pm3.namaLengkap,
+          actorRole: 'PM',
+          action: 'REJECT_HANDOVER',
           details: 'Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.',
+          beforeState: { status: 'UNDER_REVIEW', rejectionNotes: null },
+          afterState: {
+            status: 'REVISI_HANDOVER',
+            rejectionNotes: 'Mohon lengkapi berkas rincian spesifikasi teknis pada dokumen KAK dan konfirmasi ulang jadwal pelaksanaan dengan pihak klien.'
+          },
+          correlationId: 'seed-202603-03',
           timestamp: new Date('2026-10-20T16:00:00+07:00')
         }
       ]
     },
 
-    // 4. Status DRAFT (Baru Diinisiasi, Belum Ada Nomor Kode)
+    // 4. DRAFT (Siap diuji Hapus Draf BR-03)
     {
       projectId: '01924b1e-7f32-7a81-9b12-45e8a1234004',
       canonicalCode: null,
@@ -217,8 +259,13 @@ async function main() {
         {
           auditLogId: 'LOG-202604-01',
           actorUserId: DEFAULT_AM.akunId,
+          actorName: DEFAULT_AM.namaLengkap,
+          actorRole: 'AM',
           action: 'CREATE_DRAFT',
           details: `Inisiasi draf proyek baru oleh AM (${DEFAULT_AM.namaLengkap})`,
+          beforeState: null,
+          afterState: { status: 'DRAFT', canonicalCode: null },
+          correlationId: 'seed-202604-01',
           timestamp: new Date('2026-10-21T08:00:00+07:00')
         }
       ]
@@ -228,29 +275,35 @@ async function main() {
   for (const item of SEED_PROJECTS) {
     const { logs, ...projectData } = item;
 
-    // Simpan entitas Project ke SQLite
-    await prisma.project.create({
-      data: projectData
-    });
+    await prisma.project.create({ data: projectData });
 
-    // Simpan relasi log audit
-    if (logs && logs.length > 0) {
-      for (const log of logs) {
-        await prisma.projectAuditLog.create({
-          data: {
-            auditLogId: log.auditLogId,
-            projectId: item.projectId,
-            actorUserId: log.actorUserId,
-            action: log.action,
-            details: log.details,
-            timestamp: log.timestamp
-          }
-        });
-      }
+    for (const log of logs || []) {
+      await prisma.projectAuditLog.create({
+        data: {
+          auditLogId: log.auditLogId,
+          projectId: item.projectId,
+          objectId: item.projectId,
+          entityType: 'Project',
+          actorUserId: log.actorUserId,
+          actorName: log.actorName,
+          actorRole: log.actorRole,
+          authMode: 'SEED_INITIAL',
+          action: log.action,
+          details: log.details,
+          beforeState: log.beforeState ? JSON.stringify(log.beforeState) : null,
+          afterState: log.afterState ? JSON.stringify(log.afterState) : null,
+          outcome: 'SUCCESS',
+          reason: log.details,
+          correlationId: log.correlationId,
+          serviceName: SERVICE_NAME,
+          serviceVersion: SERVICE_VERSION,
+          timestamp: log.timestamp
+        }
+      });
     }
   }
 
-  console.log('Seeding basis data berhasil: 4 status siklus proyek menggunakan data nama anggota Kelompok D1.');
+  console.log('✓ Seeding basis data berhasil: 4 proyek + 9 log audit 8 elemen terisi lengkap.');
 }
 
 main()
