@@ -2,10 +2,12 @@ openapi: 3.0.3
 info:
   title: Modul D-1 - Registrasi Proyek dan Project Intake API
   description: >-
-    Spesifikasi Kontrak REST API Resmi untuk Modul Registrasi Proyek dan Project Intake (D-1), 
-    Enterprise Resource Planning (ERP) PT Anaheim Nimbus Universal. Modul ini bertindak sebagai 
-    Single Source of Truth (SSOT) data proyek kanonis bagi modul hilir (E-2, E-3, E-5, D-3).
-    Revisi v0.3.0 menyelaraskan temuan integrasi INT-01 s.d. INT-06 serta kebutuhan modul tata kelola E-5.
+    Spesifikasi Kontrak REST API Resmi untuk Modul Registrasi Proyek dan Project Intake (D-1),
+    Enterprise Resource Planning (ERP) PT Anaheim Nimbus Universal. Modul ini bertindak sebagai
+    Single Source of Truth (SSOT) data proyek kanonis bagi modul hilir (E-1, E-2, E-3, E-5, D-3).
+    Versi 0.3.0 menyelaraskan perbaikan INT-01 s.d. INT-06, penegakan aturan bisnis sisi server
+    (BR-01 s.d. BR-03), pemisahan autentikasi F-1 Live JWT vs Mode Demo Lokal, header korelasi
+    (X-Correlation-Id), idempotency (Idempotency-Key), serta jejak audit permanen 8 elemen.
   version: 0.3.0
   contact:
     name: "Tim Pengembang Kelompok 1-D (Lead API: Fikri Lazuardi Fadilla)"
@@ -13,7 +15,7 @@ info:
 
 servers:
   - url: http://localhost:3000/api/v1
-    description: Server Aplikasi Lokal (Node.js Express)
+    description: Server Aplikasi Lokal (Node.js Express + Prisma SQLite)
   - url: http://127.0.0.1:4010/api/v1
     description: Mock Server Lokal (Prism CLI)
 
@@ -22,87 +24,235 @@ security:
 
 paths:
   # ============================================================================
-  # API-K01-08: DAFTAR PROYEK KANONIS DENGAN PAGING & FILTER
+  # 1. AUTENTIKASI: PEMISAHAN LOGIN F-1 LIVE JWT VS SWITCH AKUN DEMO LOKAL
+  # ============================================================================
+  /auth/login:
+    post:
+      summary: Autentikasi nyata melalui layanan F-1 (Live JWT)
+      description: >-
+        Meneruskan kredensial ke peladen F-1 (/auth/login). Bila F-1 menolak kredensial (401/403),
+        penolakan diteruskan langsung tanpa fallback diam-diam. Bila strictF1=true dan F-1 luring,
+        server mengembalikan 503 F1_SERVICE_UNAVAILABLE.
+      operationId: loginF1
+      tags:
+        - Autentikasi
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil (F1_LIVE_API atau LOCAL_FALLBACK_D1 saat strictF1!=true dan F-1 luring).
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Kredensial wajib diisi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Kredensial ditolak oleh peladen autentikasi F-1.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Peladen F-1 sedang luring saat strictF1=true.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/demo-switch:
+    post:
+      summary: Pergantian akun simulasi Mode Demo Lokal (terpisah dari F-1)
+      description: >-
+        Menerbitkan token simulasi lokal bertanda demo-local-token (authMode=DEMO_LOCAL) untuk
+        pengujian lintas peran AM dan PM tanpa mencampur dengan autentikasi nyata F-1.
+      operationId: demoSwitchAccount
+      tags:
+        - Autentikasi
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoSwitchRequest'
+      responses:
+        '200':
+          description: Token demo lokal berhasil diterbitkan.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Peran demo tidak valid (hanya AM atau PM).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/session:
+    get:
+      summary: Memeriksa status sesi dan mode autentikasi aktif
+      operationId: getAuthSession
+      tags:
+        - Autentikasi
+      responses:
+        '200':
+          description: Status sesi, mode autentikasi, identitas aktor, dan token tersamar.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authenticated:
+                    type: boolean
+                  authMode:
+                    type: string
+                    enum: [F1_LIVE_API, DEMO_LOCAL, LOCAL_FALLBACK_D1, SERVICE_TOKEN, ANONYMOUS, INVALID_TOKEN]
+                  isDemo:
+                    type: boolean
+                  actor:
+                    type: object
+                    nullable: true
+                  tokenMasked:
+                    type: string
+                    nullable: true
+                  correlationId:
+                    type: string
+
+  # ============================================================================
+  # 2. PROYEK KANONIS & ATURAN BISNIS INTAKE (BR-01, BR-02, BR-03)
   # ============================================================================
   /projects:
     get:
       summary: Mengambil daftar proyek kanonis terdaftar (Paging & Filter)
       description: >-
-        Menyediakan koleksi data proyek kanonis dengan dukungan paginasi, pencarian nama/kode, 
-        dan filter status. Digunakan oleh modul penagihan komersial E-2 untuk menampilkan opsi 
-        proyek saat penyusunan kontrak/termin, serta oleh dasbor eksekutif E-1.
+        Menyediakan koleksi data proyek dengan dukungan paginasi, pencarian nama/kode/klien,
+        filter status, dan filter pmEmployeeId.
       operationId: listProjects
       tags:
         - Proyek Kanonis
       parameters:
         - name: page
           in: query
-          description: Nomor halaman data yang diminta (mulai dari 1).
-          required: false
           schema:
             type: integer
             default: 1
             minimum: 1
-          example: 1
         - name: limit
           in: query
-          description: Jumlah data per halaman.
-          required: false
           schema:
             type: integer
             default: 3
             minimum: 1
             maximum: 100
-          example: 3
         - name: status
           in: query
-          description: Filter status siklus proyek.
-          required: false
           schema:
             type: string
-            enum:
-              - DRAFT
-              - UNDER_REVIEW
-              - REVISI_HANDOVER
-              - REGISTERED
-          example: REGISTERED
+            enum: [ALL, DRAFT, UNDER_REVIEW, REVISI_HANDOVER, REGISTERED]
         - name: q
           in: query
-          description: Kata kunci pencarian berdasarkan nama proyek, kode kanonis, atau nama klien.
-          required: false
           schema:
             type: string
-          example: Modernisasi
+        - name: pmEmployeeId
+          in: query
+          schema:
+            type: string
       responses:
         '200':
-          description: Daftar proyek kanonis berhasil diambil beserta metadata paginasi.
+          description: Daftar proyek berhasil diambil beserta metadata paginasi.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectListResponse'
+
+    post:
+      summary: Mendaftarkan draf proyek baru (BR-01)
+      description: >-
+        Hanya diizinkan untuk peran AM. Memvalidasi nama proyek >= 5 karakter, format tanggal
+        YYYY-MM-DD, targetEndDate >= startDate, serta indicativeValue >= 0. Menyimpan data dan
+        jejak audit CREATE_DRAFT dalam satu transaksi atomik (rollback bila audit gagal).
+      operationId: createProjectDraft
+      tags:
+        - Proses Intake
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/SimulateAuditFailureHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDraftRequest'
+      responses:
+        '201':
+          description: Draf proyek tersimpan dengan status DRAFT dan catatan audit CREATE_DRAFT.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '200':
+          description: Permintaan ulang terdeteksi (idempotentReplay=true) tanpa duplikasi draf.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
         '400':
-          description: Parameter kueri tidak valid.
+          description: Pelanggaran validasi BR-01 (nama < 5 karakter atau tanggal selesai < mulai).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '401':
-          description: Akses ditolak. Token autentikasi tidak disertakan atau kedaluwarsa.
+          description: Token Bearer tidak disertakan atau tidak sah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran non-AM ditolak membuat draf proyek.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Kegagalan penulisan audit (AUDIT_WRITE_FAILED); transaksi di-rollback.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  # ============================================================================
-  # API-K01-07: DETAIL TUNGGAL PROYEK KANONIS (Operasi Utama Konsumen Hilir)
-  # ============================================================================
   /projects/{projectId}:
     get:
-      summary: Mengambil rincian data tunggal proyek kanonis terpusat
+      summary: Mengambil rincian data tunggal proyek kanonis terpusat (BR-03 / API-K01-07)
       description: >-
-        Mengembalikan metadata kanonis terverifikasi untuk satu proyek berdasarkan UUID v7. 
-        Dikonsumsi oleh modul perencanaan teknis (E-3), penagihan invoice & termin (E-2), 
-        pengawasan risiko (E-5), evaluasi penutupan (D-3), dan finansial (E-1).
+        Mengembalikan metadata kanonis terverifikasi untuk satu proyek berdasarkan UUID v7.
+        Wajib menyertakan Bearer token; tidak mengekspos indicativeValue maupun auditLogs.
       operationId: getProjectById
       tags:
         - Proyek Kanonis
@@ -117,54 +267,392 @@ paths:
           example: 01924b1e-7f32-7a81-9b12-45e8a1234567
       responses:
         '200':
-          description: Data proyek kanonis ditemukan dan disajikan tanpa overfetching data finansial.
+          description: Data proyek kanonis ditemukan tanpa overfetching data finansial.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectCanonicalResponse'
         '400':
-          description: Format identifier projectId pada path tidak valid (bukan format UUID).
+          description: Format projectId bukan UUID yang sah (INVALID_PROJECT_ID_FORMAT).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                code: INVALID_PROJECT_ID_FORMAT
-                message: Format projectId 'abc' tidak valid. Parameter harus berupa UUID v7
-                details:
-                  requestedProjectId: abc
         '401':
-          description: Akses ditolak. Header Authorization Bearer token tidak disertakan atau kosong.
+          description: Header Authorization Bearer token tidak ada atau tidak sah.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                code: UNAUTHORIZED
-                message: "Akses ditolak: Header Authorization Bearer token wajib disertakan"
-                details:
-                  header: Authorization
         '404':
-          description: Proyek dengan ID tersebut tidak terdaftar di sistem intake.
+          description: Proyek dengan ID tersebut tidak ditemukan.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                code: PROJECT_NOT_FOUND
-                message: Data proyek dengan ID 01924b1e-7f32-7a81-9b12-45e8a1234567 tidak ditemukan di sistem intake
-                details:
-                  requestedProjectId: 01924b1e-7f32-7a81-9b12-45e8a1234567
 
-  # ============================================================================
-  # API-K01-09: UNDUH DOKUMEN BINER PDF PROJECT CHARTER (FTR-K01-08)
-  # ============================================================================
+    put:
+      summary: Memperbarui data draf proyek (BR-01, hanya AM & non-REGISTERED)
+      operationId: updateProjectDraft
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDraftRequest'
+      responses:
+        '200':
+          description: Data proyek diperbarui dan tercatat pada audit UPDATE_DRAFT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '400':
+          description: Validasi BR-01 gagal atau proyek sudah berstatus REGISTERED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Autentikasi wajib.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran non-AM ditolak mengubah proyek.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Proyek tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Menghapus draf proyek tanpa menghapus jejak audit (BR-03)
+      description: >-
+        Hanya diizinkan bagi peran AM dan proyek berstatus DRAFT. Log audit lama tetap disimpan
+        (projectId dilepas menjadi null, objectId dipertahankan) dan sistem mencatat peristiwa
+        audit baru DELETE_DRAFT beserta snapshot beforeState.
+      operationId: deleteProjectDraft
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Draf proyek dihapus permanen; jejak audit tetap tersimpan.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '400':
+          description: Status proyek bukan DRAFT (CANNOT_DELETE_ACTIVE_PROJECT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Autentikasi wajib.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran PM ditolak menghapus draf (FORBIDDEN_ROLE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Proyek tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /projects/{projectId}/intake-detail:
+    get:
+      summary: Mengambil detail proyek internal intake termasuk nilai indikatif & riwayat audit
+      operationId: getProjectIntakeDetail
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detail lengkap proyek untuk antarmuka internal D-1.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ProjectCanonicalResponse'
+                  - type: object
+                    properties:
+                      indicativeValue:
+                        type: number
+                      rejectionNotes:
+                        type: string
+                        nullable: true
+                      auditLogs:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AuditLogEntry'
+                      correlationId:
+                        type: string
+        '400':
+          description: Format UUID tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Autentikasi wajib.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Proyek tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /projects/{projectId}/handover:
+    post:
+      summary: Mengajukan serah terima (handover) draf ke PM (DRAFT/REVISI_HANDOVER -> UNDER_REVIEW)
+      operationId: submitProjectHandover
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/SimulateAuditFailureHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Proyek beralih ke UNDER_REVIEW dan audit HANDOVER tercatat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '403':
+          description: Hanya peran AM yang dapat mengajukan handover.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Transisi status tidak sah (bukan dari DRAFT atau REVISI_HANDOVER).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /projects/{projectId}/approve:
+    post:
+      summary: Pengesahan handover oleh PM & penerbitan kode kanonis YYYYXX (BR-02 / AU-01 / AU-05 / AU-06)
+      description: >-
+        Hanya peran PM pada proyek berstatus UNDER_REVIEW. Menerbitkan kode kanonis 6 digit
+        YYYYXX secara atomik bersama catatan audit APPROVE_HANDOVER. Mendukung Idempotency-Key
+        untuk mencegah penerbitan kode ganda saat retry dan rollback otomatis bila penulisan audit gagal.
+      operationId: approveProjectHandover
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/SimulateAuditFailureHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                poReceived:
+                  type: boolean
+      responses:
+        '200':
+          description: Proyek resmi REGISTERED (atau idempotentReplay=true pada pengiriman ulang).
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '401':
+          description: Autentikasi wajib.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran non-PM ditolak menyetujui proyek (FORBIDDEN_ROLE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Transisi status tidak sah (status awal bukan UNDER_REVIEW).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Simulasi/kegagalan penulisan audit (AUDIT_WRITE_FAILED); transaksi di-rollback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /projects/{projectId}/reject:
+    post:
+      summary: Penolakan handover oleh PM dengan catatan revisi wajib >= 20 karakter (BR-02 / AU-02)
+      operationId: rejectProjectHandover
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/SimulateAuditFailureHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - notes
+              properties:
+                notes:
+                  type: string
+                  minLength: 20
+                  example: "Mohon lengkapi dokumen KAK dan konfirmasi ulang jadwal pelaksanaan."
+      responses:
+        '200':
+          description: Handover dikembalikan ke AM (REVISI_HANDOVER) dan audit REJECT_HANDOVER tercatat.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '400':
+          description: Catatan revisi kurang dari 20 karakter (VALIDATION_ERROR).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran non-PM ditolak menolak handover (FORBIDDEN_ROLE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Transisi status tidak sah (status awal bukan UNDER_REVIEW).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /projects/{projectId}/documents-status:
+    patch:
+      summary: Memperbarui status kelengkapan berkas WI-01 dan PO fisik
+      operationId: updateProjectDocumentStatus
+      tags:
+        - Proses Intake
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                documentsComplete:
+                  type: boolean
+                poReceived:
+                  type: boolean
+      responses:
+        '200':
+          description: Status dokumen diperbarui dan dicatat pada audit UPDATE_DOC_STATUS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMutationResponse'
+        '400':
+          description: Minimal satu flag boolean wajib dikirim.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /projects/{projectId}/charter:
     get:
-      summary: Mengunduh berkas biner PDF Project Charter ringkas
-      description: >-
-        Menerbitkan dan mengunduh berkas fisik PDF Project Charter resmi yang dibuat otomatis 
-        oleh sistem D-1. Operasi ini hanya diizinkan untuk proyek yang telah berstatus REGISTERED.
+      summary: Mengunduh berkas biner PDF Project Charter ringkas (hanya status REGISTERED)
       operationId: downloadProjectCharter
       tags:
         - Proyek Kanonis
@@ -185,7 +673,7 @@ paths:
                 type: string
                 format: binary
         '400':
-          description: Proyek belum berstatus REGISTERED sehingga Project Charter belum sah diterbitkan.
+          description: Proyek belum berstatus REGISTERED.
           content:
             application/json:
               schema:
@@ -197,15 +685,331 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /temporary-clients:
+    post:
+      summary: Menyimpan draf klien sementara saat layanan CRM F-6 luring (Mitigasi Q-09)
+      operationId: createTemporaryClient
+      tags:
+        - Proses Intake
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - companyName
+              properties:
+                companyName:
+                  type: string
+                  minLength: 3
+                  example: "PT Nusantara Baru Mandiri"
+      responses:
+        '201':
+          description: Draf klien sementara berhasil dibuat dan dicatat pada audit CREATE_TEMP_CLIENT.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clientId:
+                    type: string
+                  name:
+                    type: string
+                  status:
+                    type: string
+                  eventId:
+                    type: string
+                  correlationId:
+                    type: string
+
+  # ============================================================================
+  # 3. JEJAK AUDIT PERMANEN (APPEND-ONLY / AU-01 s.d. AU-06)
+  # ============================================================================
+  /audit-logs:
+    get:
+      summary: Membaca daftar catatan jejak audit dengan filter dan urutan waktu (AU-04)
+      description: >-
+        Menyajikan catatan audit permanen 8 elemen dari SQLite. Mendukung filter berdasarkan
+        objectId/projectId, action, outcome, correlationId, actorRole, dan urutan timestamp.
+      operationId: listAuditLogs
+      tags:
+        - Jejak Audit
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [desc, asc]
+            default: desc
+        - name: objectId
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: outcome
+          in: query
+          schema:
+            type: string
+            enum: [SUCCESS, REJECTED, FAILED, IDEMPOTENT_REPLAY]
+        - name: correlationId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daftar jejak audit berhasil diambil.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogListResponse'
+        '401':
+          description: Autentikasi wajib.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin membaca audit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /audit-logs/{eventId}:
+    get:
+      summary: Mengambil detail satu peristiwa jejak audit berdasarkan eventId
+      operationId: getAuditLogById
+      tags:
+        - Jejak Audit
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail peristiwa audit ditemukan.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuditLogEntry'
+                  correlationId:
+                    type: string
+        '404':
+          description: Catatan audit tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      summary: Ditolak permanen — catatan audit bersifat append-only (AU-04)
+      operationId: rejectUpdateAuditLog
+      tags:
+        - Jejak Audit
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '403':
+          description: Ditolak dengan kode AUDIT_LOG_IMMUTABLE dan dicatat sebagai ATTEMPT_PUT_AUDIT_LOG (REJECTED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Ditolak permanen — catatan audit tidak dapat dihapus (AU-04)
+      operationId: rejectDeleteAuditLog
+      tags:
+        - Jejak Audit
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '403':
+          description: Ditolak dengan kode AUDIT_LOG_IMMUTABLE dan dicatat sebagai ATTEMPT_DELETE_AUDIT_LOG (REJECTED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: "Token autentikasi JWT resmi yang diterbitkan oleh modul Identitas & Akun (F-1)."
+      description: >-
+        Token Bearer JWT resmi dari modul F-1 (POST /api/v1/auth/login) atau token simulasi lokal
+        bertanda demo-local-token (POST /api/v1/auth/demo-switch).
+
+  headers:
+    XCorrelationId:
+      description: Identitas korelasi unik yang menghubungkan permintaan, respons HTTP, dan catatan jejak audit.
+      schema:
+        type: string
+        example: req-75b7d3ab-0b65-4e31-9fd6-3a398d89ec9e
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Kunci idempotency opsional untuk mencegah mutasi bisnis ganda saat permintaan diulang (AU-06).
+      schema:
+        type: string
+        example: approve-4002-key-01
+    SimulateAuditFailureHeader:
+      name: X-Simulate-Audit-Failure
+      in: header
+      required: false
+      description: Header pengujian non-produksi (true) untuk menyimulasikan kegagalan penulisan audit dan memverifikasi rollback transaksi (AU-05).
+      schema:
+        type: boolean
+        default: false
 
   schemas:
+    LoginRequest:
+      type: object
+      required:
+        - emailOrUsername
+        - password
+      properties:
+        emailOrUsername:
+          type: string
+          example: account.manager
+        password:
+          type: string
+          format: password
+          example: Password123!
+        strictF1:
+          type: boolean
+          default: false
+          description: Jika true, menolak fallback lokal saat F-1 luring (HTTP 503).
+
+    DemoSwitchRequest:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          type: string
+          enum: [AM, PM]
+          example: AM
+        akunId:
+          type: string
+        employeeId:
+          type: string
+          nullable: true
+        namaLengkap:
+          type: string
+        email:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 3600
+        authMode:
+          type: string
+          enum: [F1_LIVE_API, DEMO_LOCAL, LOCAL_FALLBACK_D1]
+        isDemo:
+          type: boolean
+        source:
+          type: string
+        user:
+          type: object
+          properties:
+            akunId:
+              type: string
+            namaLengkap:
+              type: string
+            email:
+              type: string
+            peran:
+              type: string
+              enum: [AM, PM]
+            roleCode:
+              type: string
+        correlationId:
+          type: string
+
+    ProjectDraftRequest:
+      type: object
+      required:
+        - projectName
+        - startDate
+        - targetEndDate
+      properties:
+        projectName:
+          type: string
+          minLength: 5
+          example: Sistem Audit Proyek D1
+        clientId:
+          type: string
+          example: PTFIKRI
+        clientName:
+          type: string
+          example: PT Fikri Solusi Mandiri
+        pmEmployeeId:
+          type: string
+          example: 01929b4a-5f10-7a22-9d44-3c8f1b2e7a01
+        pmName:
+          type: string
+          example: Haekal Khadafy
+        startDate:
+          type: string
+          format: date
+          example: "2026-12-01"
+        targetEndDate:
+          type: string
+          format: date
+          example: "2027-03-01"
+        indicativeValue:
+          type: number
+          minimum: 0
+          example: 500000000
+
     ProjectCanonicalResponse:
       type: object
       required:
@@ -229,87 +1033,154 @@ components:
         projectId:
           type: string
           format: uuid
-          description: Primary Key unik proyek yang diterbitkan sistem intake D-1 (format UUID v7).
           example: 01924b1e-7f32-7a81-9b12-45e8a1234567
         canonicalCode:
           type: string
           pattern: '^[0-9]{6}$'
           nullable: true
-          description: Nomor proyek kanonis resmi format tahunan YYYYXX (contoh 202601) atau null jika proyek masih DRAFT/UNDER_REVIEW.
           example: "202601"
         projectName:
           type: string
-          description: Nama paket inisiasi proyek resmi.
-          example: Modernisasi Gedung Operasional
+          example: Implementasi Sistem ERP Cloud Phase 1
         clientId:
           type: string
-          description: Kode referensi instansi klien dari modul CRM F-6 (atau ID draf sementara).
-          example: CL-001
+          example: PTFIKRI
         clientName:
           type: string
-          description: Nama lengkap perusahaan atau instansi klien pemesan.
-          example: PT Cakra Infrastruktur
+          example: PT Fikri Solusi Mandiri
         amEmployeeId:
           type: string
           format: uuid
-          description: Referensi ID penanggung jawab Account Manager (format UUID v7 modul F-1 / F-2).
           example: 01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1
         amName:
           type: string
-          description: Nama lengkap Account Manager penanggung jawab inisiasi komersial.
-          example: Fikri Lazuardi Fadilla (AM)
+          example: Fikri Lazuardi Fadilla
         pmEmployeeId:
           type: string
           format: uuid
-          description: Referensi ID pegawai Project Manager yang ditunjuk (format UUID v7 modul SDM F-2).
-          example: 01929b4a-5f10-7a22-9d44-3c8f1b2e7a90
+          example: 01929b4a-5f10-7a22-9d44-3c8f1b2e7a01
         pmName:
           type: string
-          description: Nama lengkap Project Manager penerima serah terima pelaksana.
-          example: Sandy Walsh
+          example: Haekal Khadafy
         startDate:
           type: string
           format: date
-          description: Estimasi tanggal mulai administratif (ISO 8601 YYYY-MM-DD).
           example: "2026-03-01"
         targetEndDate:
           type: string
           format: date
-          description: Estimasi target tanggal selesai administratif (ISO 8601 YYYY-MM-DD).
           example: "2026-08-31"
         documentsComplete:
           type: boolean
-          description: Nilai sakelar (toggle switch) kelengkapan dokumen acuan kerja WI-01.
           example: true
         poReceived:
           type: boolean
-          description: >-
-            Flag ketersediaan dokumen fisik Purchase Order (PO). Jika bernilai false, 
-            modul komersial E-2 mengunci penerbitan termin tagihan secara otomatis.
           example: true
         status:
           type: string
-          enum:
-            - DRAFT
-            - UNDER_REVIEW
-            - REVISI_HANDOVER
-            - REGISTERED
-          description: Siklus hidup status proyek.
+          enum: [DRAFT, UNDER_REVIEW, REVISI_HANDOVER, REGISTERED]
           example: REGISTERED
         active:
           type: boolean
-          description: Flag penanda proyek aktif (true jika status REGISTERED) untuk validasi modul governance E-5.
           example: true
         createdAt:
           type: string
           format: date-time
-          description: Waktu inisiasi draf proyek dalam format ISO 8601 dengan zona WIB (+07:00).
-          example: "2026-02-15T08:30:00+07:00"
+          example: "2026-02-15T08:30:00.000+07:00"
         updatedAt:
           type: string
           format: date-time
-          description: Waktu terakhir data diperbarui dengan zona WIB (+07:00).
-          example: "2026-02-18T10:00:00+07:00"
+          example: "2026-02-18T10:00:00.000+07:00"
+
+    ProjectMutationResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        idempotentReplay:
+          type: boolean
+        eventId:
+          type: string
+        originalEventId:
+          type: string
+        correlationId:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+
+    AuditLogEntry:
+      type: object
+      required:
+        - eventId
+        - timestamp
+        - actor
+        - action
+        - entityType
+        - objectId
+        - outcome
+        - correlationId
+        - service
+      properties:
+        eventId:
+          type: string
+          description: Identitas peristiwa unik (UUID v7).
+          example: 01a230a2-74b6-784a-b8ff-ed2b0f7109bf
+        timestamp:
+          type: string
+          format: date-time
+          description: Waktu server dalam ISO 8601 WIB (+07:00).
+          example: "2026-12-01T14:40:12.345+07:00"
+        actor:
+          type: object
+          properties:
+            userId:
+              type: string
+            name:
+              type: string
+              nullable: true
+            role:
+              type: string
+            authMode:
+              type: string
+        action:
+          type: string
+          example: APPROVE_HANDOVER
+        entityType:
+          type: string
+          example: Project
+        objectId:
+          type: string
+          example: 01924b1e-7f32-7a81-9b12-45e8a1234002
+        before:
+          type: object
+          nullable: true
+          additionalProperties: true
+        after:
+          type: object
+          nullable: true
+          additionalProperties: true
+        outcome:
+          type: string
+          enum: [SUCCESS, REJECTED, FAILED, IDEMPOTENT_REPLAY]
+        reason:
+          type: string
+          nullable: true
+        correlationId:
+          type: string
+          example: req-75b7d3ab-0b65-4e31-9fd6-3a398d89ec9e
+        idempotencyKey:
+          type: string
+          nullable: true
+        service:
+          type: object
+          properties:
+            name:
+              type: string
+              example: d1-project-intake
+            version:
+              type: string
+              example: 0.3.0
 
     PaginationMeta:
       type: object
@@ -321,19 +1192,15 @@ components:
       properties:
         page:
           type: integer
-          description: Halaman data aktif saat ini.
           example: 1
         limit:
           type: integer
-          description: Batas jumlah data yang ditampilkan per halaman.
           example: 3
         total:
           type: integer
-          description: Total keseluruhan data proyek yang cocok dengan filter.
           example: 4
         totalPages:
           type: integer
-          description: Total jumlah halaman yang tersedia.
           example: 2
 
     ProjectListResponse:
@@ -348,6 +1215,23 @@ components:
             $ref: '#/components/schemas/ProjectCanonicalResponse'
         meta:
           $ref: '#/components/schemas/PaginationMeta'
+        correlationId:
+          type: string
+
+    AuditLogListResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        correlationId:
+          type: string
 
     ErrorResponse:
       type: object
@@ -357,13 +1241,15 @@ components:
       properties:
         code:
           type: string
-          description: Kode error standar sistem.
           example: PROJECT_NOT_FOUND
         message:
           type: string
-          description: Deskripsi pesan kesalahan yang dapat dibaca manusia.
           example: Data proyek dengan ID tersebut tidak ditemukan di sistem intake
         details:
           type: object
-          description: Informasi teknis tambahan mengenai kesalahan.
           additionalProperties: true
+        rolledBack:
+          type: boolean
+        correlationId:
+          type: string
+          nullable: true
