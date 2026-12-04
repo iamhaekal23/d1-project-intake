@@ -26,6 +26,14 @@ async function fetchWithTimeout(resource, options = {}, timeout = 2500) {
   }
 }
 
+function extractBearerJwt(req) {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  // JWT F-1 memiliki format 3 segmen dipisahkan titik
+  return token.split('.').length === 3 ? token : null;
+}
+
 // ============================================================================
 // DATA FALLBACK / DEMO LOKAL D1 (DIGUNAKAN SAAT F1/F2/F6 LURING ATAU MODE DEMO)
 // ============================================================================
@@ -110,19 +118,21 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
         emailOrUsername: usernameOrEmail,
         password
       })
-    }, 2500);
+    }, 3000);
 
     const data = await extRes.json().catch(() => ({}));
 
     if (extRes.ok) {
       console.log(`[D1 Integrasi] ✓ Login sukses via peladen F-1 nyata (${usernameOrEmail}) [${req.correlationId}]`);
 
-      let displayName = data.username || usernameOrEmail;
-      if (usernameOrEmail.includes('account.manager') || usernameOrEmail.includes('accountmanager')) {
+      const accountObj = data.account || {};
+      let displayName = accountObj.name || data.username || usernameOrEmail;
+      if (!accountObj.name && (usernameOrEmail.includes('account.manager') || usernameOrEmail.includes('accountmanager'))) {
         displayName = 'Account Manager';
       }
 
-      const mappedRole = normalizeRole(data.roleCode || 'AM');
+      const rawRole = accountObj.roleCode || data.roleCode || 'AM';
+      const mappedRole = normalizeRole(rawRole);
 
       return res.status(200).json({
         token: data.accessToken,
@@ -133,12 +143,12 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
         isDemo: false,
         source: 'F1_LIVE_API',
         user: {
-          akunId: data.accountId,
+          akunId: accountObj.accountId || data.accountId,
           employeeId: data.employeeId || null,
           namaLengkap: displayName,
           email: data.email || usernameOrEmail,
           peran: mappedRole,
-          roleCode: data.roleCode || mappedRole
+          roleCode: rawRole
         },
         correlationId: req.correlationId
       });
@@ -295,39 +305,79 @@ router.get('/sdm', handleF2Employees);
 router.get('/employees', handleF2Employees);
 
 // ============================================================================
-// 3. ROUTE ADAPTER F6: MASTER KLIEN
+// 3A. ROUTE ADAPTER F6: MASTER KLIEN (MENERUSKAN BEARER TOKEN JWT F-1)
 // ============================================================================
 router.get('/clients', asyncHandler(async (req, res) => {
+  const strictF6 = String(req.query.strictF6 || '').toLowerCase() === 'true';
+  const statusQuery = req.query.status || 'active';
+  const jwtToken = extractBearerJwt(req);
+
   let standardClients = FALLBACK_CLIENTS;
   let source = 'LOCAL_FALLBACK_D1';
+  let upstreamStatus = null;
+  let fallbackReason = null;
 
   try {
-    const extRes = await fetchWithTimeout(`${F6_BASE}/api/v1/clients?status=active`, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-        'X-Correlation-Id': req.correlationId
-      }
-    }, 2500);
+    const headers = {
+      'Accept': 'application/json',
+      'X-Correlation-Id': req.correlationId
+    };
+    if (jwtToken) {
+      headers['Authorization'] = `Bearer ${jwtToken}`;
+    } else if (req.headers.authorization && strictF6) {
+      headers['Authorization'] = req.headers.authorization;
+    }
+
+    const extRes = await fetchWithTimeout(
+      `${F6_BASE}/api/v1/clients?status=${encodeURIComponent(statusQuery)}`,
+      { method: 'GET', headers },
+      5000
+    );
+
+    upstreamStatus = extRes.status;
+    const result = await extRes.json().catch(() => ({}));
 
     if (extRes.ok) {
-      const result = await extRes.json();
       const rawClients = result.data || result.items || [];
+      standardClients = rawClients.map(c => ({
+        f6Id: c.id || null,
+        clientId: c.code || c.id || c.clientId,
+        code: c.code || c.id || c.clientId,
+        name: c.name || c.companyName,
+        city: c.city || null,
+        email: c.email || null,
+        status: c.status || 'active',
+        source: 'F6_CRM'
+      }));
+      source = 'F6_LIVE_API';
+      console.log(`[D1 Integrasi] ✓ Berhasil menarik ${standardClients.length} klien live dari F-6 [${req.correlationId}]`);
+    } else {
+      const errMsg = result?.error?.message || result?.message || `HTTP ${extRes.status}`;
+      fallbackReason = `F-6 menolak permintaan (HTTP ${extRes.status}: ${errMsg})`;
+      console.warn(`[D1 Integrasi] ✕ ${fallbackReason} [${req.correlationId}]`);
 
-      if (Array.isArray(rawClients) && rawClients.length > 0) {
-        standardClients = rawClients.map(c => ({
-          clientId: c.code || c.id || c.clientId,
-          code: c.code || c.id || c.clientId,
-          name: c.name || c.companyName,
-          status: 'Aktif',
-          source: 'F6_CRM'
-        }));
-        source = 'F6_LIVE_API';
-        console.log(`[D1 Integrasi] Berhasil terhubung via peladen F6 (${standardClients.length} data)`);
+      if (strictF6) {
+        return res.status(extRes.status).json({
+          code: result?.error?.code || 'F6_UPSTREAM_REJECTED',
+          message: errMsg,
+          upstreamStatus: extRes.status,
+          source: 'F6_LIVE_API',
+          correlationId: req.correlationId
+        });
       }
     }
   } catch (err) {
-    console.warn(`[D1 Integrasi] Server F6 offline (${err.message}). Mengaktifkan fallback lokal.`);
+    fallbackReason = `Server F-6 tidak terjangkau (${err.message})`;
+    console.warn(`[D1 Integrasi] ${fallbackReason}. Mengaktifkan fallback lokal.`);
+
+    if (strictF6) {
+      return res.status(503).json({
+        code: 'F6_SERVICE_UNAVAILABLE',
+        message: `Layanan F-6 (${F6_BASE}) tidak dapat dihubungi.`,
+        source: 'F6_LIVE_API',
+        correlationId: req.correlationId
+      });
+    }
   }
 
   const tempClients = await prisma.temporaryClient.findMany({
@@ -347,8 +397,45 @@ router.get('/clients', asyncHandler(async (req, res) => {
     items: combined,
     meta: { page: 1, limit: 50, total: combined.length },
     source,
+    upstreamStatus,
+    ...(fallbackReason ? { fallbackReason } : {}),
     correlationId: req.correlationId
   });
+}));
+
+// ============================================================================
+// 3B. ROUTE ADAPTER F6: DETAIL KLIEN (UNTUK VALIDASI & UJI PENOLAKAN 404/401)
+// ============================================================================
+router.get('/clients/:clientId', asyncHandler(async (req, res) => {
+  const { clientId } = req.params;
+  const headers = {
+    'Accept': 'application/json',
+    'X-Correlation-Id': req.correlationId
+  };
+  if (req.headers.authorization) {
+    headers['Authorization'] = req.headers.authorization;
+  }
+
+  try {
+    const extRes = await fetchWithTimeout(
+      `${F6_BASE}/api/v1/clients/${encodeURIComponent(clientId)}`,
+      { method: 'GET', headers },
+      5000
+    );
+    const result = await extRes.json().catch(() => ({}));
+    return res.status(extRes.status).json({
+      ...result,
+      source: 'F6_LIVE_API',
+      upstreamStatus: extRes.status,
+      correlationId: req.correlationId
+    });
+  } catch (err) {
+    return res.status(503).json({
+      code: 'F6_SERVICE_UNAVAILABLE',
+      message: `Layanan F-6 (${F6_BASE}) tidak dapat dihubungi (${err.message}).`,
+      correlationId: req.correlationId
+    });
+  }
 }));
 
 module.exports = router;
