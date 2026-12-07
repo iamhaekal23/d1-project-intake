@@ -102,10 +102,10 @@ class AppRouter {
 
     if (sidebarBadge) {
       if (isF1Live) {
-        sidebarBadge.textContent = 'F-1 Live JWT';
+        sidebarBadge.textContent = 'Mode Live';
         sidebarBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
       } else {
-        sidebarBadge.textContent = 'Mode Demo Lokal';
+        sidebarBadge.textContent = 'Mode Lokal';
         sidebarBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
       }
     }
@@ -113,10 +113,10 @@ class AppRouter {
     if (topBarBadge) {
       const roleLabel = this.currentUser?.peran || 'AM';
       if (isF1Live) {
-        topBarBadge.textContent = `F-1 Live JWT · ${roleLabel} (${this.currentUser?.namaLengkap || 'Terautentikasi'})`;
+        topBarBadge.textContent = `Mode Live · ${roleLabel}`;
         topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
       } else {
-        topBarBadge.textContent = `Mode Demo Lokal · ${roleLabel} (${this.currentUser?.namaLengkap || 'Simulasi'})`;
+        topBarBadge.textContent = `Mode Lokal · ${roleLabel}`;
         topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
       }
     }
@@ -399,47 +399,60 @@ class AppRouter {
     }
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Menghubungi F-1...';
+      submitBtn.textContent = 'Menghubungi F1...';
     }
 
     try {
       const authData = await loginF1Strict(emailOrUsername, password);
       localStorage.setItem('token', authData.accessToken || authData.token);
 
-      const f1User = {
-        akunId: authData.user.akunId,
-        employeeId: authData.user.employeeId || null,
-        namaLengkap: authData.user.namaLengkap || emailOrUsername,
-        email: authData.user.email || emailOrUsername,
-        peran: authData.user.peran || 'AM',
-        roleCode: authData.user.roleCode || authData.user.peran || 'AM'
-      };
+      const cleanName = (authData.user.namaLengkap || emailOrUsername)
+        .replace(/\s*\(Demo\)\s*/gi, '')
+        .trim();
 
-      this.currentUser = f1User;
-      if (f1User.peran === 'AM') {
-        this.amAccount = f1User;
-      }
-      localStorage.setItem('user', JSON.stringify(f1User));
-      this.updateAuthModeBadges(authData.authMode || 'F1_LIVE_API');
-      this.renderAccountSwitcher();
-      this.updateSidebarProfile(f1User);
-      this.closeF1LoginModal();
+    const f1User = {
+      akunId: authData.user.akunId,
+      employeeId: authData.user.employeeId || null,
+      namaLengkap: cleanName,
+      email: authData.user.email || emailOrUsername,
+      peran: authData.user.peran || 'AM',
+      roleCode: authData.user.roleCode || authData.user.peran || 'AM'
+    };
 
-      if (this.currentView === 'audit') {
-        await this.navigateToAuditLogs();
-      } else {
-        await this.navigateToDashboard();
-      }
-      this.showToast(`[F-1 Live JWT] Login berhasil sebagai ${f1User.namaLengkap} (${f1User.peran})`);
+    this.currentUser = f1User;
+    if (f1User.peran === 'AM') {
+      this.amAccount = f1User;
+    }
+    localStorage.setItem('user', JSON.stringify(f1User));
+    this.updateAuthModeBadges(authData.authMode || 'F1_LIVE_API');
+    await this.syncAccountsWithF2();
+    this.renderAccountSwitcher();
+    this.updateSidebarProfile(f1User);
+    this.closeF1LoginModal();
+
+    if (this.currentView === 'audit') {
+      await this.navigateToAuditLogs();
+    } else {
+      await this.navigateToDashboard();
+    }
+    this.showToast(`[Mode Live] Login berhasil sebagai ${f1User.namaLengkap} (${f1User.peran})`);
     } catch (err) {
       if (errBox) {
-        errBox.textContent = err.message || 'Gagal autentikasi ke layanan F-1.';
+        const cleanMsg = (err.message || '')
+          .replace(/\s*\[req-[^\]]+\]/gi, '')
+          .trim();
+
+        const isCredentialError = /salah|invalid|credential|unauthorized/i.test(cleanMsg);
+        errBox.textContent = isCredentialError
+          ? 'Email, username, atau password salah.'
+          : (cleanMsg || 'Email, username, atau password salah.');
         errBox.classList.remove('hidden');
       }
+      
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Masuk via F-1 Live';
+        submitBtn.textContent = 'Masuk';
       }
     }
   }
@@ -455,37 +468,32 @@ class AppRouter {
           return;
         }
       } catch {
-        // lanjut membuat sesi baru
+        // Lanjut membuat sesi lokal baru jika token lama tidak valid
       }
     }
 
-    // Coba login F-1 default; jika F-1 offline otomatis mendapat token fallback/demo
+    // Awal buka atau setelah Reset Sesi -> masuk ke Mode Lokal (tidak auto-login ke F-1)
     try {
-      const authData = await loginF1('account.manager', 'Password123!');
-      if (authData?.user) {
-        localStorage.setItem('token', authData.accessToken || authData.token);
-        const isLive = authData.source === 'F1_LIVE_API';
-        const activeName = isLive
-          ? 'Account Manager'
-          : (authData.user.namaLengkap || 'Fikri Lazuardi Fadilla (AM)');
+      const switchRes = await demoSwitchAccount({
+        role: 'AM',
+        akunId: this.amAccount.akunId,
+        employeeId: this.amAccount.employeeId,
+        namaLengkap: this.amAccount.namaLengkap,
+        email: this.amAccount.email
+      });
 
-        this.amAccount = {
-          akunId: authData.user.akunId,
-          employeeId: authData.user.employeeId || null,
-          namaLengkap: activeName,
-          email: authData.user.email || 'account.manager@anaheimnimbus.co.id',
-          peran: 'AM',
-          roleCode: authData.user.roleCode || 'AM'
-        };
-        this.currentUser = this.amAccount;
-        localStorage.setItem('user', JSON.stringify(this.currentUser));
-        this.updateAuthModeBadges(authData.authMode || (isLive ? 'F1_LIVE_API' : 'DEMO_LOCAL'));
-        this.renderAccountSwitcher();
-        this.updateSidebarProfile(this.currentUser);
-      }
+      localStorage.setItem('token', switchRes.accessToken || switchRes.token);
+      this.currentUser = {
+        ...this.amAccount,
+        ...(switchRes.user || {})
+      };
+      localStorage.setItem('user', JSON.stringify(this.currentUser));
+      this.updateAuthModeBadges(switchRes.authMode || 'DEMO_LOCAL');
+      this.renderAccountSwitcher();
+      this.updateSidebarProfile(this.currentUser);
     } catch (err) {
-      console.warn('[D1] Gagal inisialisasi sesi awal, mengaktifkan demo-switch AM:', err.message);
-      await this.switchAccount('AM');
+      console.warn('[D1] Gagal menginisialisasi sesi lokal:', err.message);
+      this.updateAuthModeBadges('DEMO_LOCAL');
     }
   }
 

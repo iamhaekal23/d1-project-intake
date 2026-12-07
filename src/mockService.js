@@ -125,9 +125,12 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
     if (extRes.ok) {
       console.log(`[D1 Integrasi] ✓ Login sukses via peladen F-1 nyata (${usernameOrEmail}) [${req.correlationId}]`);
 
+      // Ganti bagian displayName saat extRes.ok (login F-1 berhasil):
       const accountObj = data.account || {};
-      let displayName = accountObj.name || data.username || usernameOrEmail;
-      if (!accountObj.name && (usernameOrEmail.includes('account.manager') || usernameOrEmail.includes('accountmanager'))) {
+      let displayName = (accountObj.name || data.username || usernameOrEmail)
+        .replace(/\s*\(Demo\)\s*/gi, '')
+        .trim();
+      if (usernameOrEmail.includes('account.manager') || usernameOrEmail.includes('accountmanager')) {
         displayName = 'Account Manager';
       }
 
@@ -164,11 +167,11 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
       correlationId: req.correlationId
     });
   } catch (err) {
-    console.warn(`[D1 Integrasi] Server F-1 tidak terjangkau (${err.message}).`);
+    console.warn(`[D1 Integrasi] Server F1 tidak terjangkau (${err.message}).`);
     if (strictF1 === true) {
       return res.status(503).json({
         code: 'F1_SERVICE_UNAVAILABLE',
-        message: `Layanan F-1 (${F1_BASE}) sedang luring. Gunakan Mode Demo Lokal secara eksplisit bila hanya ingin simulasi.`,
+        message: `Layanan F1 (${F1_BASE}) sedang luring. Gunakan Mode Lokal.`,
         correlationId: req.correlationId
       });
     }
@@ -260,42 +263,92 @@ router.get('/auth/session', (req, res) => {
 });
 
 // ============================================================================
-// 2. ROUTE ADAPTER F2: REFERENSI SDM / PM
+// 2. ROUTE ADAPTER F2: REFERENSI SDM / PM (MENERUSKAN BEARER TOKEN JWT F-1)
 // ============================================================================
 const handleF2Employees = asyncHandler(async (req, res) => {
+  const strictF2 = String(req.query.strictF2 || '').toLowerCase() === 'true';
+  const jwtToken = extractBearerJwt(req);
+
+  let upstreamStatus = null;
+  let fallbackReason = null;
+
   try {
+    const headers = {
+      'Accept': 'application/json',
+      'X-Correlation-Id': req.correlationId
+    };
+    if (jwtToken) {
+      headers['Authorization'] = `Bearer ${jwtToken}`;
+    } else if (req.headers.authorization && strictF2) {
+      headers['Authorization'] = req.headers.authorization;
+    }
+
     const extRes = await fetchWithTimeout(`${F2_BASE}/api/v1/sdm`, {
       method: 'GET',
-      headers: {
-        'Authorization': 'Bearer token-coo',
-        'Accept': 'application/json',
-        'X-Correlation-Id': req.correlationId
-      }
-    }, 2500);
+      headers
+    }, 3000);
+
+    upstreamStatus = extRes.status;
+    const result = await extRes.json().catch(() => ({}));
 
     if (extRes.ok) {
-      const result = await extRes.json();
       const rawItems = result.items || result.data || [];
       if (Array.isArray(rawItems) && rawItems.length > 0) {
-        console.log(`[D1 Integrasi] Berhasil terhubung via peladen F2 (${rawItems.length} data)`);
+        console.log(`[D1 Integrasi] ✓ Berhasil menarik ${rawItems.length} data SDM live dari F-2 [${req.correlationId}]`);
         const items = rawItems.map(emp => ({
           employeeId: emp.employeeId,
           nomorPegawai: emp.nomorPegawai || '',
           namaLengkap: emp.namaLengkap,
-          namaJabatan: emp.namaJabatan || 'Project Manager',
+          jabatanId: emp.jabatanId || '',
+          namaJabatan: emp.namaJabatan || emp.jabatan || 'Project Manager',
           statusKerja: emp.statusKerja || 'karyawan'
         }));
-        return res.json({ items, data: items, source: 'F2_LIVE_API', correlationId: req.correlationId });
+        return res.json({
+          items,
+          data: items,
+          total: items.length,
+          source: 'F2_LIVE_API',
+          upstreamStatus,
+          correlationId: req.correlationId
+        });
+      }
+      fallbackReason = 'Server F-2 merespons 200 OK tetapi daftar SDM kosong';
+    } else {
+      const errMsg = result?.message || `HTTP ${extRes.status}`;
+      fallbackReason = `F-2 menolak permintaan (HTTP ${extRes.status}: ${errMsg})`;
+      console.warn(`[D1 Integrasi] ✕ ${fallbackReason} [${req.correlationId}]`);
+
+      if (strictF2) {
+        return res.status(extRes.status).json({
+          code: 'F2_UPSTREAM_REJECTED',
+          message: errMsg,
+          upstreamStatus: extRes.status,
+          source: 'F2_LIVE_API',
+          correlationId: req.correlationId
+        });
       }
     }
   } catch (err) {
-    console.warn(`[D1 Integrasi] Server F2 offline (${err.message}). Mengaktifkan fallback lokal.`);
+    fallbackReason = `Server F-2 tidak terjangkau (${err.message})`;
+    console.warn(`[D1 Integrasi] ${fallbackReason}. Mengaktifkan fallback lokal.`);
+
+    if (strictF2) {
+      return res.status(503).json({
+        code: 'F2_SERVICE_UNAVAILABLE',
+        message: `Layanan F-2 (${F2_BASE}) tidak dapat dihubungi.`,
+        source: 'F2_LIVE_API',
+        correlationId: req.correlationId
+      });
+    }
   }
 
   return res.json({
     items: FALLBACK_EMPLOYEES,
     data: FALLBACK_EMPLOYEES,
+    total: FALLBACK_EMPLOYEES.length,
     source: 'LOCAL_FALLBACK_D1',
+    upstreamStatus,
+    ...(fallbackReason ? { fallbackReason } : {}),
     correlationId: req.correlationId
   });
 });
