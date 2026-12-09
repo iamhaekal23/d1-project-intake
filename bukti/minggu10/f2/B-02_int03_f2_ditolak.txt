@@ -1,0 +1,59 @@
+=== [B-02] INT-03: KASUS DITOLAK F-2 | 2026-12-07 19:25:44 WIB | D-1 SHA: c17de57 | F-2 SHA: 6bed45c4 ===
+--- 1) Panggil D-1 -> F-2 tanpa Bearer token ---
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: int03-d1-f2-notoken-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 171
+ETag: W/"ab-UR9uQpVKfEWGK+nJVpqRKukpwGI"
+Date: Mon, 07 Dec 2026 12:25:46 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":"F2_UPSTREAM_REJECTED","message":"Sesi berakhir atau token tidak ditemukan.","upstreamStatus":401,"source":"F2_LIVE_API","correlationId":"int03-d1-f2-notoken-001"}
+--- 2) Panggil F-2 memakai mock token lama 'token-coo' ---
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: x-correlation-id
+x-correlation-id: int03-d1-f2-oldtoken-001
+Content-Type: application/json; charset=utf-8
+Content-Length: 66
+ETag: W/"42-x0HstOSayX+QQofVSj5JolNiJ7c"
+Date: Mon, 07 Dec 2026 12:25:46 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":401,"message":"Token tidak valid atau telah kadaluwarsa."}
+--- 3) Panggil referensi F-2 dengan UUID tidak terdaftar ---
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: x-correlation-id
+x-correlation-id: int03-d1-f2-notfound-001
+Content-Type: application/json; charset=utf-8
+Content-Length: 52
+ETag: W/"34-Kkijv/XshIpStU3X+a3xxt23Tu4"
+Date: Mon, 07 Dec 2026 12:25:47 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":404,"message":"Profil SDM tidak ditemukan."}
+--- 4) Uji batas wewenang: token AM mencoba POST /api/v1/sdm ke F-2 ---
+HTTP/1.1 403 Forbidden
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: x-correlation-id
+x-correlation-id: int03-d1-f2-am-write-001
+Content-Type: application/json; charset=utf-8
+Content-Length: 69
+ETag: W/"45-qEQct0AQQYTrBZw1NHRsbFYKKhQ"
+Date: Mon, 07 Dec 2026 12:25:48 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":403,"message":"Anda tidak memiliki izin mengakses data ini."}

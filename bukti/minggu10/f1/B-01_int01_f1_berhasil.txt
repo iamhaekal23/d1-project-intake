@@ -1,0 +1,34 @@
+=== [B-01] INT-01: LOGIN LIVE AM (D-1 -> F-1) | 2026-12-07 19:04:39 WIB | D-1 SHA: c17de57 | F-1 SHA: 66451a0a ===
+--- 1) POST /api/v1/auth/login (strictF1: true) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: int01-d1-f1-am-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 783
+ETag: W/"30f-tjRIbFvLy0ypaUrwPvRqzzZszCM"
+Date: Mon, 07 Dec 2026 12:05:02 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"token":"eyJhbGciOiJIUzI...[MASKED]","accessToken":"eyJhbGciOiJIUzI...[MASKED]","tokenType":"Bearer","expiresIn":3600,"authMode":"F1_LIVE_API","isDemo":false,"source":"F1_LIVE_API","user":{"akunId":"01929b4a-d456-72aa-8c67-5f6a708192a3","employeeId":null,"namaLengkap":"Account Manager","email":"account.manager@anaheimnimbus.co.id","peran":"AM","roleCode":"AM"},"correlationId":"int01-d1-f1-am-001"}
+
+--- 2) Cek sesi aktif D-1 dengan token JWT F-1 (GET /api/v1/auth/session) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: int01-d1-f1-session-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 298
+ETag: W/"12a-eGqW8iStaZ0iKN1cWB9Q/ZRCVNc"
+Date: Mon, 07 Dec 2026 12:05:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"authenticated":true,"authMode":"F1_LIVE_API","isDemo":false,"actor":{"actorUserId":"01929b4a-d456-72aa-8c67-5f6a708192a3","actorName":"Pengguna F-1","actorRole":"AM","rawRoleCode":"AM","email":null,"authMode":"F1_LIVE_API"},"tokenMasked":"eyJhbG...IuIM","correlationId":"int01-d1-f1-session-001"}

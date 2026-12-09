@@ -1,0 +1,44 @@
+=== [B-02] INT-03: KASUS DITOLAK F-6 | 2026-12-07 19:46:53 WIB | D-1 SHA: c17de57 | F-6 SHA: a8d1f199 ===
+--- 1) Panggil D-1 -> F-6 tanpa Bearer token ---
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: int03-d1-f6-notoken-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 139
+ETag: W/"8b-umgyHNu7NXo5DHmUjTAy8nirpzE"
+Date: Mon, 07 Dec 2026 12:46:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":"INVALID_TOKEN","message":"Token tidak ada.","upstreamStatus":401,"source":"F6_LIVE_API","correlationId":"int03-d1-f6-notoken-001"}
+--- 2) Panggil F-6 memakai token JWT peran EMPLOYEE ---
+HTTP/1.1 403 Forbidden
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.3.33
+Cache-Control: no-cache, private
+Date: Mon, 07 Dec 2026 12:46:58 GMT
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+
+{"error":{"code":"FORBIDDEN","message":"Peran Anda tidak berwenang mengakses data klien.","details":[]}}
+--- 3) Panggil detail klien F-6 dengan ID tidak terdaftar ---
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: int03-d1-f6-notfound-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 174
+ETag: W/"ae-PdoNKYxxBS5TjkcCMAoXAq7OAn0"
+Date: Mon, 07 Dec 2026 12:46:59 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":{"code":"CLIENT_NOT_FOUND","message":"Klien tidak ditemukan.","details":null},"source":"F6_LIVE_API","upstreamStatus":404,"correlationId":"int03-d1-f6-notfound-001"}

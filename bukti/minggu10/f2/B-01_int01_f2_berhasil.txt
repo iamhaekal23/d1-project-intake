@@ -1,0 +1,31 @@
+=== [B-01] INT-01: TARIK REFERENSI SDM LIVE (D-1 -> F-2) | 2026-12-07 19:25:44 WIB | D-1 SHA: c17de57 | F-2 SHA: 6bed45c4 ===
+--- 1) GET /api/v1/referensi/sdm via gateway D-1 (harapan: 200 OK, F2_LIVE_API, 4 pegawai aktif, tanpa data sensitif) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: int01-d1-f2-list-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 1877
+ETag: W/"755-gGFnofl1CIuK/5QmjFjU0J9hI6c"
+Date: Mon, 07 Dec 2026 12:25:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"items":[{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a90","nomorPegawai":"SDM-2026-001","namaLengkap":"Sandy Walsh","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b10","namaJabatan":"Project Manager","statusKerja":"Karyawan"},{"employeeId":"01a1598a-6356-7933-8239-589944b35d30","nomorPegawai":"SDM-2026-002","namaLengkap":"Rina Maharani","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b11","namaJabatan":"Junior Programmer","statusKerja":"Kontrak"},{"employeeId":"01a1598a-7777-7933-8239-589944b35d31","nomorPegawai":"SDM-2026-003","namaLengkap":"Bagus Pratama","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b13","namaJabatan":"IOT Technician","statusKerja":"Tenaga Ahli"},{"employeeId":"01a1598a-8888-7933-8239-589944b35d32","nomorPegawai":"SDM-2026-004","namaLengkap":"Dewi Lestari","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1a","namaJabatan":"Akuntansi","statusKerja":"Karyawan"}],"data":[{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a90","nomorPegawai":"SDM-2026-001","namaLengkap":"Sandy Walsh","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b10","namaJabatan":"Project Manager","statusKerja":"Karyawan"},{"employeeId":"01a1598a-6356-7933-8239-589944b35d30","nomorPegawai":"SDM-2026-002","namaLengkap":"Rina Maharani","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b11","namaJabatan":"Junior Programmer","statusKerja":"Kontrak"},{"employeeId":"01a1598a-7777-7933-8239-589944b35d31","nomorPegawai":"SDM-2026-003","namaLengkap":"Bagus Pratama","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b13","namaJabatan":"IOT Technician","statusKerja":"Tenaga Ahli"},{"employeeId":"01a1598a-8888-7933-8239-589944b35d32","nomorPegawai":"SDM-2026-004","namaLengkap":"Dewi Lestari","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1a","namaJabatan":"Akuntansi","statusKerja":"Karyawan"}],"total":4,"source":"F2_LIVE_API","upstreamStatus":200,"correlationId":"int01-d1-f2-list-001"}
+--- 2) GET /api/v1/referensi/sdm/{employeeId} langsung ke F-2 (Sandy Walsh, cek x-correlation-id & isolasi data sensitif) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: x-correlation-id
+x-correlation-id: int01-d1-f2-ref-001
+Content-Type: application/json; charset=utf-8
+Content-Length: 180
+ETag: W/"b4-czRV2fxZCLOOQ10AYBLOOkoKoY4"
+Date: Mon, 07 Dec 2026 12:25:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a90","nomorPegawai":"SDM-2026-001","namaLengkap":"Sandy Walsh","jabatan":"Project Manager","statusKerja":"Karyawan","isArsip":false}
