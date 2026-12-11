@@ -3,14 +3,21 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('./prisma');
 const asyncHandler = require('./asyncHandler');
-const { encodeDemoToken, normalizeRole } = require('./middleware/authContext');
+const { encodeDemoToken, normalizeRole, isDemoTokensAllowed } = require('./middleware/authContext');
 
-// Basis URL Layanan Hulu dari variabel lingkungan
-const F1_BASE = process.env.F1_API_URL || 'http://localhost:4100';
-const F2_BASE = process.env.F2_API_URL || 'http://localhost:8080';
-const F6_BASE = process.env.F6_API_URL || 'http://localhost:8000';
+function normalizeBaseUrl(rawUrl, fallbackUrl) {
+  return String(rawUrl || fallbackUrl).trim().replace(/\/+$/, '');
+}
 
-async function fetchWithTimeout(resource, options = {}, timeout = 2500) {
+// Basis URL Layanan Hulu dari variabel lingkungan (siap diarahkan ke URL publik SnapDeploy/Cloud)
+const F1_BASE = normalizeBaseUrl(process.env.F1_API_URL, 'http://localhost:4100');
+const F2_BASE = normalizeBaseUrl(process.env.F2_API_URL, 'http://localhost:8080');
+const F6_BASE = normalizeBaseUrl(process.env.F6_API_URL, 'http://localhost:8000');
+
+// Timeout hulu lebih longgar (default 15 detik) agar tahan cold start layanan cloud
+const UPSTREAM_TIMEOUT_MS = Number(process.env.UPSTREAM_TIMEOUT_MS) || 15000;
+
+async function fetchWithTimeout(resource, options = {}, timeout = UPSTREAM_TIMEOUT_MS) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
   try {
@@ -35,14 +42,14 @@ function extractBearerJwt(req) {
 }
 
 // ============================================================================
-// DATA FALLBACK / DEMO LOKAL D1 (DIGUNAKAN SAAT F1/F2/F6 LURING ATAU MODE DEMO)
+// DATA FALLBACK LOKAL D1 (SINKRON ID F-1, F-2, & F-6 SAAT LAYANAN HULU LURING)
 // ============================================================================
 
 const FALLBACK_AM_USER = {
-  akunId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
-  employeeId: null,
-  namaLengkap: 'Fikri Lazuardi Fadilla (AM)',
-  email: 'fikri.lazuardi@anaheimnimbus.co.id',
+  akunId: '01929b4a-d456-72aa-8c67-5f6a708192a3',
+  employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a97',
+  namaLengkap: 'Account Manager',
+  email: 'account.manager@anaheimnimbus.co.id',
   peran: 'AM',
   roleCode: 'AM'
 };
@@ -50,46 +57,18 @@ const FALLBACK_AM_USER = {
 const FALLBACK_EMPLOYEES = [
   {
     employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01',
-    nomorPegawai: 'SDM-D1-001',
-    namaLengkap: 'Haekal Khadafy',
+    nomorPegawai: 'SDM-2026-001',
+    namaLengkap: 'Sandy Walsh',
+    jabatanId: '01929b4a-83a1-7d55-8b12-9f7c2e4a6b10',
     namaJabatan: 'Project Manager',
-    statusKerja: 'karyawan'
-  },
-  {
-    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a02',
-    nomorPegawai: 'SDM-D1-002',
-    namaLengkap: 'Rama Sadea Putra',
-    namaJabatan: 'Project Manager',
-    statusKerja: 'karyawan'
-  },
-  {
-    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a03',
-    nomorPegawai: 'SDM-D1-003',
-    namaLengkap: 'Muhammad Yafi Nasrulloh',
-    namaJabatan: 'Project Manager',
-    statusKerja: 'karyawan'
-  },
-  {
-    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a04',
-    nomorPegawai: 'SDM-D1-004',
-    namaLengkap: 'Fadhilah Aditya Ahmad',
-    namaJabatan: 'Project Manager',
-    statusKerja: 'karyawan'
-  },
-  {
-    employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a05',
-    nomorPegawai: 'SDM-D1-005',
-    namaLengkap: 'Nayara Christony Paul Barriga',
-    namaJabatan: 'Project Manager',
-    statusKerja: 'karyawan'
+    statusKerja: 'Karyawan'
   }
 ];
 
 const FALLBACK_CLIENTS = [
-  { clientId: 'PTFIKRI', code: 'PTFIKRI', name: 'PT Fikri Solusi Mandiri', status: 'Aktif' },
-  { clientId: 'PTHAEKAL', code: 'PTHAEKAL', name: 'PT Haekal Kreasi Nusantara', status: 'Aktif' },
-  { clientId: 'PTYAFI', code: 'PTYAFI', name: 'PT Yafi Digital Dinamika', status: 'Aktif' },
-  { clientId: 'PTRAMA', code: 'PTRAMA', name: 'PT Rama Teknologi Terpadu', status: 'Aktif' }
+  { clientId: 'CLI-001', code: 'CLI-001', name: 'PT Maju Jaya', status: 'active' },
+  { clientId: 'CLI-002', code: 'CLI-002', name: 'CV Sinar Abadi', status: 'active' },
+  { clientId: 'CLI-003', code: 'CLI-003', name: 'PT Nusantara Tech', status: 'active' }
 ];
 
 // ============================================================================
@@ -112,26 +91,28 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Correlation-Id': req.correlationId
+        'X-Correlation-Id': req.correlationId,
+        'X-Request-Id': req.correlationId
       },
       body: JSON.stringify({
         emailOrUsername: usernameOrEmail,
         password
       })
-    }, 3000);
+    });
 
     const data = await extRes.json().catch(() => ({}));
 
     if (extRes.ok) {
       console.log(`[D1 Integrasi] ✓ Login sukses via peladen F-1 nyata (${usernameOrEmail}) [${req.correlationId}]`);
 
-      // Ganti bagian displayName saat extRes.ok (login F-1 berhasil):
       const accountObj = data.account || {};
       let displayName = (accountObj.name || data.username || usernameOrEmail)
         .replace(/\s*\(Demo\)\s*/gi, '')
         .trim();
       if (usernameOrEmail.includes('account.manager') || usernameOrEmail.includes('accountmanager')) {
         displayName = 'Account Manager';
+      } else if (usernameOrEmail.includes('pm.uji')) {
+        displayName = 'PM Uji';
       }
 
       const rawRole = accountObj.roleCode || data.roleCode || 'AM';
@@ -147,9 +128,9 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
         source: 'F1_LIVE_API',
         user: {
           akunId: accountObj.accountId || data.accountId,
-          employeeId: data.employeeId || null,
+          employeeId: accountObj.employeeId || data.employeeId || null,
           namaLengkap: displayName,
-          email: data.email || usernameOrEmail,
+          email: accountObj.email || data.email || usernameOrEmail,
           peran: mappedRole,
           roleCode: rawRole
         },
@@ -167,17 +148,17 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
       correlationId: req.correlationId
     });
   } catch (err) {
-    console.warn(`[D1 Integrasi] Server F1 tidak terjangkau (${err.message}).`);
-    if (strictF1 === true) {
+    console.warn(`[D1 Integrasi] Server F-1 tidak terjangkau (${err.message}).`);
+    if (strictF1 === true || !isDemoTokensAllowed()) {
       return res.status(503).json({
         code: 'F1_SERVICE_UNAVAILABLE',
-        message: `Layanan F1 (${F1_BASE}) sedang luring. Gunakan Mode Lokal.`,
+        message: `Layanan autentikasi F-1 (${F1_BASE}) sedang tidak dapat dihubungi.`,
         correlationId: req.correlationId
       });
     }
   }
 
-  // Fallback lokal hanya ketika peladen F-1 benar-benar offline
+  // Fallback lokal hanya ketika F-1 offline DAN ALLOW_DEMO_TOKENS=true
   const fallbackToken = encodeDemoToken(FALLBACK_AM_USER);
   return res.status(200).json({
     token: fallbackToken,
@@ -194,9 +175,17 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
 }));
 
 // ============================================================================
-// 1B. ROUTE KHUSUS SWITCH AKUN DEMO LOKAL (TERPISAH DARI LOGIN F-1)
+// 1B. ROUTE KHUSUS SWITCH AKUN DEMO LOKAL (HANYA AKTIF JIKA ALLOW_DEMO_TOKENS=true)
 // ============================================================================
 router.post('/auth/demo-switch', asyncHandler(async (req, res) => {
+  if (!isDemoTokensAllowed()) {
+    return res.status(403).json({
+      code: 'DEMO_MODE_DISABLED',
+      message: 'Mode demo lokal dinonaktifkan. Silakan login menggunakan akun layanan F-1.',
+      correlationId: req.correlationId
+    });
+  }
+
   const { role = 'AM', akunId, employeeId, namaLengkap, email } = req.body || {};
   const normalized = normalizeRole(role);
 
@@ -256,6 +245,7 @@ router.get('/auth/session', (req, res) => {
     authenticated: Boolean(req.actor),
     authMode: req.authMode,
     isDemo: req.authMode === 'DEMO_LOCAL' || req.authMode === 'LOCAL_FALLBACK_D1',
+    allowDemoTokens: isDemoTokensAllowed(),
     actor: req.actor,
     tokenMasked: req.tokenMasked,
     correlationId: req.correlationId
@@ -275,7 +265,8 @@ const handleF2Employees = asyncHandler(async (req, res) => {
   try {
     const headers = {
       'Accept': 'application/json',
-      'X-Correlation-Id': req.correlationId
+      'X-Correlation-Id': req.correlationId,
+      'ngrok-skip-browser-warning': 'true'
     };
     if (jwtToken) {
       headers['Authorization'] = `Bearer ${jwtToken}`;
@@ -286,7 +277,7 @@ const handleF2Employees = asyncHandler(async (req, res) => {
     const extRes = await fetchWithTimeout(`${F2_BASE}/api/v1/sdm`, {
       method: 'GET',
       headers
-    }, 3000);
+    });
 
     upstreamStatus = extRes.status;
     const result = await extRes.json().catch(() => ({}));
@@ -301,7 +292,7 @@ const handleF2Employees = asyncHandler(async (req, res) => {
           namaLengkap: emp.namaLengkap,
           jabatanId: emp.jabatanId || '',
           namaJabatan: emp.namaJabatan || emp.jabatan || 'Project Manager',
-          statusKerja: emp.statusKerja || 'karyawan'
+          statusKerja: emp.statusKerja || 'Karyawan'
         }));
         return res.json({
           items,
@@ -373,7 +364,8 @@ router.get('/clients', asyncHandler(async (req, res) => {
   try {
     const headers = {
       'Accept': 'application/json',
-      'X-Correlation-Id': req.correlationId
+      'X-Correlation-Id': req.correlationId,
+      'ngrok-skip-browser-warning': 'true'
     };
     if (jwtToken) {
       headers['Authorization'] = `Bearer ${jwtToken}`;
@@ -383,8 +375,7 @@ router.get('/clients', asyncHandler(async (req, res) => {
 
     const extRes = await fetchWithTimeout(
       `${F6_BASE}/api/v1/clients?status=${encodeURIComponent(statusQuery)}`,
-      { method: 'GET', headers },
-      5000
+      { method: 'GET', headers }
     );
 
     upstreamStatus = extRes.status;
@@ -441,7 +432,7 @@ router.get('/clients', asyncHandler(async (req, res) => {
     clientId: tc.tempClientId,
     code: tc.tempClientId,
     name: `${tc.companyName} (Draf Sementara)`,
-    status: 'Aktif'
+    status: 'active'
   }));
 
   const combined = [...standardClients, ...mappedTemp];
@@ -463,7 +454,8 @@ router.get('/clients/:clientId', asyncHandler(async (req, res) => {
   const { clientId } = req.params;
   const headers = {
     'Accept': 'application/json',
-    'X-Correlation-Id': req.correlationId
+    'X-Correlation-Id': req.correlationId,
+    'ngrok-skip-browser-warning': 'true'
   };
   if (req.headers.authorization) {
     headers['Authorization'] = req.headers.authorization;
@@ -472,8 +464,7 @@ router.get('/clients/:clientId', asyncHandler(async (req, res) => {
   try {
     const extRes = await fetchWithTimeout(
       `${F6_BASE}/api/v1/clients/${encodeURIComponent(clientId)}`,
-      { method: 'GET', headers },
-      5000
+      { method: 'GET', headers }
     );
     const result = await extRes.json().catch(() => ({}));
     return res.status(extRes.status).json({

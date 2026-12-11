@@ -1,11 +1,15 @@
-// tests/run-tests.js - Skrip Pengujian Otomatis Aturan Bisnis (BR-01..BR-03) & Jejak Audit (AU-01..AU-06)
+// tests/run-tests.js - Pengujian Otomatis Aturan Bisnis (BR-01..BR-03), Audit (AU-01..AU-06), & Keamanan JWT (BUG-INT-08)
 const assert = require('assert');
 const http = require('http');
 const { execSync } = require('child_process');
 const path = require('path');
+const jwt = require('jsonwebtoken');
 
 const app = require('../server');
 const prisma = require('../src/prisma');
+const { isDemoTokensAllowed } = require('../src/middleware/authContext');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'ganti-dengan-rahasia-acak-minimal-32-karakter';
 
 const SEED_PROJ_REGISTERED = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 const SEED_PROJ_REVIEW = '01924b1e-7f32-7a81-9b12-45e8a1234002';
@@ -80,11 +84,11 @@ async function runCase(id, rule, type, fn) {
 
 async function main() {
   console.log('==================================================================');
-  console.log('PENGUJIAN OTOMATIS MINGGU 9 — MODUL D-1 PROJECT INTAKE');
+  console.log('PENGUJIAN OTOMATIS — MODUL D-1 PROJECT INTAKE (POSTGRESQL + JWT)');
   console.log('==================================================================');
 
-  console.log('\n[Setup] Mereset basis data fiktif via scripts/seed.js...');
-  execSync('node scripts/seed.js', {
+  console.log('\n[Setup] Mereset basis data uji via scripts/seed.js --reset...');
+  execSync('node scripts/seed.js --reset', {
     cwd: path.resolve(__dirname, '..'),
     stdio: 'inherit'
   });
@@ -92,7 +96,7 @@ async function main() {
   let { server, baseUrl } = await startServer();
   console.log(`[Setup] Server uji aktif sementara di ${baseUrl}\n`);
 
-  // Verifikasi pemisahan Login F-1 Strict (tidak pernah silent fallback 200 saat sandi salah/luring)
+  // Verifikasi pemisahan Login F-1 Strict (bebas silent fallback 200 saat sandi salah/luring)
   const strictF1Check = await apiCall(baseUrl, 'POST', '/auth/login', {
     body: {
       emailOrUsername: 'account.manager',
@@ -101,21 +105,70 @@ async function main() {
     }
   });
   assert.notStrictEqual(strictF1Check.status, 200, 'Login strictF1 dengan sandi salah/luring tidak boleh jatuh ke fallback 200');
-  console.log(`[Auth] Cek pemisahan Login F-1 Strict: HTTP ${strictF1Check.status} (${strictF1Check.body.code || 'REJECTED'}) — bebas silent fallback`);
+  console.log(`[Auth] Cek pemisahan Login F-1 Strict: HTTP ${strictF1Check.status} (${strictF1Check.body.code || 'REJECTED'})`);
 
-  // Ambil token Demo AM & PM melalui endpoint khusus demo-switch
-  const amAuth = await apiCall(baseUrl, 'POST', '/auth/demo-switch', { body: { role: 'AM' } });
-  const pmAuth = await apiCall(baseUrl, 'POST', '/auth/demo-switch', { body: { role: 'PM' } });
+  // Buat JWT HS256 sah selaras kontrak F-1 untuk akun AM & PM aktif
+  const AM_TOKEN = jwt.sign(
+    {
+      accountId: '01929b4a-d456-72aa-8c67-5f6a708192a3',
+      employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a97',
+      username: 'account.manager',
+      name: 'Account Manager',
+      email: 'account.manager@anaheimnimbus.co.id',
+      roleCode: 'AM'
+    },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: 3600 }
+  );
 
-  assert.strictEqual(amAuth.status, 200, 'Demo switch AM gagal');
-  assert.strictEqual(amAuth.body.authMode, 'DEMO_LOCAL', 'authMode harus DEMO_LOCAL');
-  assert.strictEqual(pmAuth.status, 200, 'Demo switch PM gagal');
-  assert.strictEqual(pmAuth.body.authMode, 'DEMO_LOCAL', 'authMode harus DEMO_LOCAL');
+  const PM_TOKEN = jwt.sign(
+    {
+      accountId: '01929b4a-e567-73bb-8c78-6a7b8c9d0e14',
+      employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a98',
+      username: 'pm.uji',
+      name: 'PM Uji',
+      email: 'pm.uji@anaheimnimbus.co.id',
+      roleCode: 'PM'
+    },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: 3600 }
+  );
 
-  const AM_TOKEN = amAuth.body.accessToken;
-  const PM_TOKEN = pmAuth.body.accessToken;
-  console.log(`[Auth] Token Demo AM tersamar: ${AM_TOKEN.slice(0, 18)}... (${amAuth.body.authMode})`);
-  console.log(`[Auth] Token Demo PM tersamar: ${PM_TOKEN.slice(0, 18)}... (${pmAuth.body.authMode})\n`);
+  console.log(`[Auth] JWT HS256 AM tersamar: ${AM_TOKEN.slice(0, 14)}...`);
+  console.log(`[Auth] JWT HS256 PM tersamar: ${PM_TOKEN.slice(0, 14)}...\n`);
+
+  // --------------------------------------------------------------------------
+  // 0. PENGUJIAN KEAMANAN JWT (BUG-INT-08) & HEALTH CHECK
+  // --------------------------------------------------------------------------
+  await runCase('SEC-01', 'BUG-INT-08', 'Verifikasi Tanda Tangan JWT & Kunci Demo', async () => {
+    const health = await apiCall(baseUrl, 'GET', '/health');
+    assert.strictEqual(health.status, 200);
+    assert.strictEqual(health.body.database, 'connected');
+
+    const fakeJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY2NvdW50SWQiOiJwYWxzdSIsInJvbGVDb2RlIjoiUE0ifQ.abc';
+    const rFake = await apiCall(baseUrl, 'GET', `/projects/${SEED_PROJ_REGISTERED}`, { token: fakeJwt });
+    assert.strictEqual(rFake.status, 401);
+
+    const expiredJwt = jwt.sign(
+      { accountId: '01929b4a-d456-72aa-8c67-5f6a708192a3', roleCode: 'AM' },
+      JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: -10 }
+    );
+    const rExp = await apiCall(baseUrl, 'GET', `/projects/${SEED_PROJ_REGISTERED}`, { token: expiredJwt });
+    assert.strictEqual(rExp.status, 401);
+
+    if (!isDemoTokensAllowed()) {
+      const rStatic = await apiCall(baseUrl, 'GET', `/projects/${SEED_PROJ_REGISTERED}`, { token: 'token-coo' });
+      assert.strictEqual(rStatic.status, 401);
+
+      const rDemoSwitch = await apiCall(baseUrl, 'POST', '/auth/demo-switch', { body: { role: 'AM' } });
+      assert.strictEqual(rDemoSwitch.status, 403);
+    }
+
+    const rValid = await apiCall(baseUrl, 'GET', `/projects/${SEED_PROJ_REGISTERED}`, { token: AM_TOKEN });
+    assert.strictEqual(rValid.status, 200);
+    return `Health=200 (DB connected), JWT palsu=401, expired=401, token-coo/demo terkunci, JWT sah=200`;
+  });
 
   // --------------------------------------------------------------------------
   // 1. PENGUJIAN BR-01: Validasi Draf & Jadwal Proyek (TC-01 s.d. TC-03)
@@ -125,10 +178,10 @@ async function main() {
       token: AM_TOKEN,
       body: {
         projectName: 'Sistem Audit Proyek D1',
-        clientId: 'PTFIKRI',
-        clientName: 'PT Fikri Solusi Mandiri',
+        clientId: 'CLI-001',
+        clientName: 'PT Maju Jaya',
         pmEmployeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01',
-        pmName: 'Haekal Khadafy',
+        pmName: 'Sandy Walsh',
         startDate: '2026-12-01',
         targetEndDate: '2027-03-01',
         indicativeValue: 500000000
@@ -146,7 +199,7 @@ async function main() {
       token: AM_TOKEN,
       body: {
         projectName: 'Proyek Tanggal Terbalik',
-        clientId: 'PTFIKRI',
+        clientId: 'CLI-001',
         startDate: '2026-12-10',
         targetEndDate: '2026-12-01'
       }
@@ -158,7 +211,7 @@ async function main() {
       token: AM_TOKEN,
       body: {
         projectName: 'ABC1',
-        clientId: 'PTFIKRI',
+        clientId: 'CLI-001',
         startDate: '2026-12-01',
         targetEndDate: '2026-12-10'
       }
@@ -169,7 +222,7 @@ async function main() {
       token: PM_TOKEN,
       body: {
         projectName: 'Percobaan PM Buat Draf',
-        clientId: 'PTFIKRI',
+        clientId: 'CLI-001',
         startDate: '2026-12-01',
         targetEndDate: '2026-12-10'
       }
@@ -185,7 +238,7 @@ async function main() {
       token: AM_TOKEN,
       body: {
         projectName: 'Proy5',
-        clientId: 'PTFIKRI',
+        clientId: 'CLI-001',
         startDate: '2026-12-01',
         targetEndDate: '2026-12-01',
         indicativeValue: 0
@@ -386,7 +439,7 @@ async function main() {
       token: AM_TOKEN,
       body: {
         projectName: 'Uji Batas Transisi Hapus',
-        clientId: 'PTFIKRI',
+        clientId: 'CLI-001',
         startDate: '2026-12-01',
         targetEndDate: '2026-12-20'
       }
@@ -473,7 +526,7 @@ async function main() {
   console.log('\n==================================================================');
   console.log(`REKAP PENGUJIAN: Total ${results.length} | Lulus ${passed} | Gagal ${failed}`);
   console.log('==================================================================');
-  console.log('Catatan: Jalankan "npm run db:seed" untuk mengembalikan data awal fiktif.');
+  console.log('Catatan: Jalankan "node scripts/seed.js --reset" untuk mengembalikan 4 proyek awal yang bersih.');
 
   if (failed > 0) {
     process.exit(1);
