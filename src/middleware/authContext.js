@@ -1,6 +1,16 @@
 // src/middleware/authContext.js
+const jwt = require('jsonwebtoken');
 
 const DEMO_PREFIX = 'demo-local-token:';
+const DEFAULT_F1_JWT_SECRET = 'ganti-dengan-rahasia-acak-minimal-32-karakter';
+
+function getJwtSecret() {
+  return process.env.JWT_SECRET || DEFAULT_F1_JWT_SECRET;
+}
+
+function isDemoTokensAllowed() {
+  return String(process.env.ALLOW_DEMO_TOKENS || 'false').toLowerCase() === 'true';
+}
 
 function maskToken(token) {
   if (!token || typeof token !== 'string') return null;
@@ -17,19 +27,40 @@ function normalizeRole(roleCode) {
   return upper;
 }
 
-function decodeJwtPayload(token) {
+function verifyF1Jwt(token) {
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3) {
+    return { valid: false, reason: 'INVALID_TOKEN', message: 'Format token JWT tidak valid.' };
+  }
+
   try {
-    const json = Buffer.from(parts[1], 'base64url').toString('utf8');
-    return JSON.parse(json);
-  } catch {
-    return null;
+    // F-1 menandatangani token dengan HS256; algoritma lain dan tanda tangan palsu ditolak.
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+    if (!decoded || typeof decoded !== 'object') {
+      return { valid: false, reason: 'INVALID_TOKEN', message: 'Payload token JWT tidak valid.' };
+    }
+    if (!decoded.accountId && !decoded.sub && !decoded.username && !decoded.roleCode) {
+      return {
+        valid: false,
+        reason: 'INVALID_TOKEN',
+        message: 'Token JWT tidak memuat klaim identitas yang dibutuhkan.'
+      };
+    }
+    return { valid: true, payload: decoded };
+  } catch (err) {
+    if (err && err.name === 'TokenExpiredError') {
+      return { valid: false, reason: 'TOKEN_EXPIRED', message: 'Token JWT telah kedaluwarsa.' };
+    }
+    return {
+      valid: false,
+      reason: 'INVALID_TOKEN',
+      message: 'Tanda tangan token JWT tidak sah atau token rusak.'
+    };
   }
 }
 
 function decodeDemoToken(token) {
-  // Format baru: demo-local-token:<base64url JSON>
+  // Format demo lokal: demo-local-token:<base64url JSON>
   if (token.startsWith(DEMO_PREFIX)) {
     const encoded = token.slice(DEMO_PREFIX.length);
     try {
@@ -47,19 +78,19 @@ function decodeDemoToken(token) {
     }
   }
 
-  // Kompatibilitas token fallback UTS sebelumnya
+  // Kompatibilitas token fallback UTS sebelumnya (hanya aktif jika ALLOW_DEMO_TOKENS=true)
   if (token === 'mock-jwt-token-f1-account-manager-2026') {
     return {
-      actorUserId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
-      actorName: 'Fikri Lazuardi Fadilla (AM)',
+      actorUserId: '01929b4a-d456-72aa-8c67-5f6a708192a3',
+      actorName: 'Account Manager (Demo)',
       actorRole: 'AM',
       rawRoleCode: 'AM',
-      email: 'fikri.lazuardi@anaheimnimbus.co.id',
+      email: 'account.manager@anaheimnimbus.co.id',
       authMode: 'LOCAL_FALLBACK_D1'
     };
   }
 
-  // Token layanan hulu/konsumen pengujian internal
+  // Token layanan pengujian lama (hanya aktif jika ALLOW_DEMO_TOKENS=true)
   if (token === 'token-coo') {
     return {
       actorUserId: 'SERVICE-COO',
@@ -91,6 +122,7 @@ function authContext(req, res, next) {
   const authHeader = req.headers.authorization || '';
   req.actor = null;
   req.authMode = 'ANONYMOUS';
+  req.authErrorReason = null;
   req.tokenMasked = null;
 
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
@@ -98,19 +130,26 @@ function authContext(req, res, next) {
     if (token) {
       req.tokenMasked = maskToken(token);
 
-      // 1. Cek token Demo Lokal / Fallback
+      // 1. Cek token Demo Lokal / Fallback (HANYA jika ALLOW_DEMO_TOKENS=true)
       const demoActor = decodeDemoToken(token);
       if (demoActor) {
-        req.actor = demoActor;
-        req.authMode = demoActor.authMode;
+        if (isDemoTokensAllowed()) {
+          req.actor = demoActor;
+          req.authMode = demoActor.authMode;
+        } else {
+          req.authMode = 'DEMO_TOKEN_DISABLED';
+          req.authErrorReason = 'Token demo tidak diizinkan pada mode ini. Gunakan JWT asli dari F-1.';
+        }
         return next();
       }
 
-      // 2. Cek JWT dari layanan F-1 Live
-      const jwtPayload = decodeJwtPayload(token);
-      if (jwtPayload && (jwtPayload.sub || jwtPayload.accountId || jwtPayload.username || jwtPayload.roleCode)) {
+      // 2. Verifikasi JWT HS256 dari layanan F-1 Live (tanda tangan, algoritma, & exp)
+      const jwtResult = verifyF1Jwt(token);
+      if (jwtResult.valid) {
+        const jwtPayload = jwtResult.payload;
         req.actor = {
           actorUserId: String(jwtPayload.accountId || jwtPayload.sub || jwtPayload.userId || 'F1-USER'),
+          employeeId: jwtPayload.employeeId || null,
           actorName: String(jwtPayload.name || jwtPayload.username || jwtPayload.email || 'Pengguna F-1'),
           actorRole: normalizeRole(jwtPayload.roleCode || jwtPayload.role || 'AM'),
           rawRoleCode: String(jwtPayload.roleCode || jwtPayload.role || 'AM'),
@@ -121,8 +160,8 @@ function authContext(req, res, next) {
         return next();
       }
 
-      // Token ada tetapi format tidak valid
-      req.authMode = 'INVALID_TOKEN';
+      req.authMode = jwtResult.reason;
+      req.authErrorReason = jwtResult.message;
     }
   }
 
@@ -133,7 +172,12 @@ function requireAuth(req, res, next) {
   if (!req.actor) {
     return res.status(401).json({
       code: 'UNAUTHORIZED',
-      message: 'Autentikasi wajib menggunakan Authorization: Bearer <token> yang sah.',
+      message:
+        req.authErrorReason ||
+        'Autentikasi wajib menggunakan Authorization: Bearer <token> yang sah.',
+      details: {
+        authMode: req.authMode
+      },
       correlationId: req.correlationId
     });
   }
@@ -146,7 +190,12 @@ function requireRole(allowedRoles = []) {
     if (!req.actor) {
       return res.status(401).json({
         code: 'UNAUTHORIZED',
-        message: 'Autentikasi wajib menggunakan Authorization: Bearer <token> yang sah.',
+        message:
+          req.authErrorReason ||
+          'Autentikasi wajib menggunakan Authorization: Bearer <token> yang sah.',
+        details: {
+          authMode: req.authMode
+        },
         correlationId: req.correlationId
       });
     }
@@ -172,5 +221,6 @@ module.exports = {
   requireRole,
   encodeDemoToken,
   maskToken,
-  normalizeRole
+  normalizeRole,
+  isDemoTokensAllowed
 };
