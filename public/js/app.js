@@ -3,13 +3,10 @@ import { DashboardView } from './views/dashboard.js';
 import { FormView } from './views/form.js';
 import { DetailView } from './views/detail.js';
 import {
-  demoSwitchAccount,
   fetchAuditLogs,
   fetchAuthSession,
-  fetchEmployees,
   fetchProjectIntakeDetail,
   fetchProjects,
-  loginF1,
   loginF1Strict
 } from './api.js';
 
@@ -30,34 +27,16 @@ class AppRouter {
     this.templates = {};
     this.currentView = null;
     this._toastTimer = null;
-    this.pmCandidates = [];
-    this.isF2Live = false;
-    this.livePmAccounts = [];
     this.auditPage = 1;
 
-    this.amAccount = {
-      akunId: '01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1',
-      employeeId: null,
-      namaLengkap: 'Fikri Lazuardi Fadilla (AM)',
-      email: 'fikri.lazuardi@anaheimnimbus.co.id',
-      peran: 'AM',
-      roleCode: 'AM'
-    };
+    const hasToken = Boolean(localStorage.getItem('token'));
+    const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
 
-    const savedPmAccounts = JSON.parse(localStorage.getItem('pmAccounts') || '[]');
-    this.pmAccounts = Array.isArray(savedPmAccounts)
-      ? savedPmAccounts.filter(account => account && account.employeeId && account.namaLengkap)
-      : [];
-
-    const savedUser = JSON.parse(localStorage.getItem('user'));
-    this.currentUser = savedUser ? {
-      ...savedUser,
-      ...(savedUser.peran === 'PM' && !savedUser.employeeId
-        ? { employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01' }
-        : {})
-    } : this.amAccount;
-
-    this.authMode = localStorage.getItem('authMode') || 'DEMO_LOCAL';
+    this.isAuthenticated = false;
+    this.currentUser = hasToken && savedUser ? savedUser : null;
+    this.authMode = hasToken
+      ? (localStorage.getItem('authMode') || 'F1_LIVE_API')
+      : 'ANONYMOUS';
   }
 
   showToast(message, isError = false) {
@@ -92,16 +71,34 @@ class AppRouter {
     });
   }
 
+  updateAuthActionButton(isLoggedIn = this.isAuthenticated) {
+    const btn = document.getElementById('btnAuthAction');
+    if (!btn) return;
+
+    if (isLoggedIn) {
+      btn.innerHTML = '<span>Logout</span>';
+      btn.className = 'w-full flex items-center justify-center space-x-1.5 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-[11px] font-semibold rounded-lg px-2.5 py-2 transition';
+    } else {
+      btn.innerHTML = '<span>Login</span>';
+      btn.className = 'w-full flex items-center justify-center space-x-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold rounded-lg px-2.5 py-2 transition';
+    }
+  }
+
   updateAuthModeBadges(authMode = this.authMode) {
-    this.authMode = authMode || 'DEMO_LOCAL';
-    localStorage.setItem('authMode', this.authMode);
+    this.authMode = authMode || 'ANONYMOUS';
+    if (this.isAuthenticated) {
+      localStorage.setItem('authMode', this.authMode);
+    }
 
     const sidebarBadge = document.getElementById('sidebarAuthBadge');
     const topBarBadge = document.getElementById('topBarAuthMode');
-    const isF1Live = this.authMode === 'F1_LIVE_API';
+    const isF1Live = this.isAuthenticated && this.authMode === 'F1_LIVE_API';
 
     if (sidebarBadge) {
-      if (isF1Live) {
+      if (!this.isAuthenticated) {
+        sidebarBadge.textContent = 'Belum Masuk';
+        sidebarBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-700/60 text-slate-300 border border-slate-600/60';
+      } else if (isF1Live) {
         sidebarBadge.textContent = 'Mode Live';
         sidebarBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
       } else {
@@ -111,11 +108,15 @@ class AppRouter {
     }
 
     if (topBarBadge) {
-      const roleLabel = this.currentUser?.peran || 'AM';
-      if (isF1Live) {
+      if (!this.isAuthenticated || !this.currentUser) {
+        topBarBadge.textContent = 'Belum Masuk · Silakan Login F-1';
+        topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+      } else if (isF1Live) {
+        const roleLabel = this.currentUser.peran || 'AM';
         topBarBadge.textContent = `Mode Live · ${roleLabel}`;
         topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
       } else {
+        const roleLabel = this.currentUser.peran || 'AM';
         topBarBadge.textContent = `Mode Lokal · ${roleLabel}`;
         topBarBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
       }
@@ -147,13 +148,25 @@ class AppRouter {
   }
 
   updateSidebarProfile(user = null) {
-    const currentUser = user || this.currentUser || this.amAccount;
+    const currentUser = user !== null ? user : this.currentUser;
 
     const nameEl = document.getElementById('sidebarUserName');
     const roleEl = document.getElementById('sidebarUserRole');
     const avatarEl = document.getElementById('sidebarUserAvatar');
 
-    if (nameEl) nameEl.textContent = currentUser.namaLengkap;
+    if (!this.isAuthenticated || !currentUser) {
+      if (nameEl) nameEl.textContent = 'Belum Masuk';
+      if (roleEl) roleEl.textContent = 'Silakan login layanan F-1';
+      if (avatarEl) {
+        avatarEl.textContent = '--';
+        avatarEl.className = 'w-8 h-8 rounded-lg bg-[#1e293b] text-slate-400 font-bold text-xs flex items-center justify-center border border-slate-700 shrink-0';
+      }
+      this.updateAuthActionButton(false);
+      this.updateAuthModeBadges('ANONYMOUS');
+      return;
+    }
+
+    if (nameEl) nameEl.textContent = currentUser.namaLengkap || 'Pengguna F-1';
     if (roleEl) {
       roleEl.textContent = currentUser.peran === 'AM'
         ? 'Account Manager'
@@ -162,203 +175,23 @@ class AppRouter {
 
     if (avatarEl && currentUser.namaLengkap) {
       let initials = 'AM';
-      if (currentUser.namaLengkap.includes('Fikri')) {
-        initials = 'FL';
-      } else if (currentUser.namaLengkap === 'Account Manager') {
+      if (currentUser.namaLengkap === 'Account Manager') {
         initials = 'AM';
       } else {
-        initials = currentUser.namaLengkap.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+        initials = currentUser.namaLengkap
+          .split(' ')
+          .filter(Boolean)
+          .map(n => n[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
       }
-      avatarEl.textContent = initials;
+      avatarEl.textContent = initials || '--';
+      avatarEl.className = 'w-8 h-8 rounded-lg bg-[#1e293b] text-cyan-400 font-bold text-xs flex items-center justify-center border border-slate-700 shrink-0';
     }
 
-    const accountSwitcher = document.getElementById('accountSwitcher');
-    if (accountSwitcher) accountSwitcher.value = this.getAccountKey(currentUser);
+    this.updateAuthActionButton(true);
     this.updateAuthModeBadges(this.authMode);
-  }
-
-  getDefaultPmAccount() {
-    return {
-      akunId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01',
-      employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01',
-      namaLengkap: 'Haekal Khadafy',
-      email: 'haekal.khadafy@anaheimnimbus.co.id',
-      peran: 'PM',
-      roleCode: 'PM'
-    };
-  }
-
-  getPmAccounts() {
-    if (this.isF2Live && this.livePmAccounts && this.livePmAccounts.length > 0) {
-      return this.livePmAccounts;
-    }
-
-    const accounts = [this.getDefaultPmAccount(), ...this.pmAccounts];
-    if (this.currentUser.peran === 'PM'
-      && this.currentUser.employeeId
-      && !accounts.some(account => account.employeeId === this.currentUser.employeeId)) {
-      accounts.push(this.currentUser);
-    }
-    return accounts;
-  }
-
-  getAccountKey(user) {
-    return user.peran === 'PM' ? `PM:${user.employeeId}` : 'AM';
-  }
-
-  renderAccountSwitcher(selectedKey = this.getAccountKey(this.currentUser)) {
-    const accountSwitcher = document.getElementById('accountSwitcher');
-    if (!accountSwitcher) return;
-
-    const amDisplayName = this.amAccount.namaLengkap.replace(' (AM)', '');
-    accountSwitcher.replaceChildren(new Option(`AM · ${amDisplayName}`, 'AM'));
-
-    this.getPmAccounts().forEach(account => {
-      accountSwitcher.add(new Option(`PM · ${account.namaLengkap}`, this.getAccountKey(account)));
-    });
-
-    const validKeys = Array.from(accountSwitcher.options).map(opt => opt.value);
-    accountSwitcher.value = validKeys.includes(selectedKey) ? selectedKey : 'AM';
-  }
-
-  async syncAccountsWithF2() {
-    try {
-      const res = await fetchEmployees();
-      const items = res.items || res.data || (Array.isArray(res) ? res : []);
-      const isLive = res.source === 'F2_LIVE_API' || res.source === 'F2_API';
-
-      if (isLive && items.length > 0) {
-        this.isF2Live = true;
-        const pms = items.filter(emp => {
-          const title = (emp.namaJabatan || emp.jobTitle || '').toLowerCase();
-          return (
-            title.includes('project manager') ||
-            title.includes('manajer proyek') ||
-            title.includes('pm')
-          ) && !title.includes('junior');
-        });
-        const targetList = pms.length > 0 ? pms : items;
-
-        this.livePmAccounts = targetList.map(pm => {
-          const empId = pm.employeeId || pm.id;
-          const nama = pm.namaLengkap || pm.name || 'Sandy Walsh';
-          return {
-            akunId: empId,
-            employeeId: empId,
-            namaLengkap: nama,
-            email: `${nama.toLowerCase().replace(/[^a-z0-9]/g, '.')}@anaheimnimbus.co.id`,
-            peran: 'PM',
-            roleCode: 'PM',
-            namaJabatan: pm.namaJabatan || 'Project Manager'
-          };
-        });
-
-        localStorage.removeItem('pmAccounts');
-        this.pmAccounts = [];
-        this.renderAccountSwitcher();
-      } else {
-        this.isF2Live = false;
-        this.livePmAccounts = [];
-        this.renderAccountSwitcher();
-      }
-    } catch (err) {
-      console.warn('[App] F-2 luring, menggunakan daftar PM fallback:', err.message);
-      this.isF2Live = false;
-      this.livePmAccounts = [];
-      this.renderAccountSwitcher();
-    }
-  }
-
-  async loadPmCandidates() {
-    const result = await fetchEmployees();
-    const employees = result.items || result.data || (Array.isArray(result) ? result : []);
-    const addedIds = new Set(this.getPmAccounts().map(account => account.employeeId));
-    this.pmCandidates = employees.filter(employee => {
-      const employeeId = employee.employeeId || employee.id;
-      const title = employee.namaJabatan || employee.jobTitle || '';
-      return employeeId
-        && (!title || /project manager|manajer proyek|\bpm\b/i.test(title))
-        && !addedIds.has(employeeId);
-    });
-
-    const candidateSelect = document.getElementById('pmAccountCandidate');
-    if (!candidateSelect) return;
-    candidateSelect.replaceChildren(new Option(
-      this.pmCandidates.length ? 'Pilih pegawai PM' : 'Tidak ada PM lain tersedia',
-      ''
-    ));
-    this.pmCandidates.forEach(employee => {
-      const employeeId = employee.employeeId || employee.id;
-      const name = employee.namaLengkap || employee.name || 'Tanpa Nama';
-      candidateSelect.add(new Option(name, employeeId));
-    });
-  }
-
-  async addPmAccount() {
-    const candidateId = document.getElementById('pmAccountCandidate')?.value;
-    const employee = this.pmCandidates.find(item => (item.employeeId || item.id) === candidateId);
-    if (!employee) {
-      this.showToast('Pilih pegawai PM terlebih dahulu', true);
-      return;
-    }
-
-    const employeeId = employee.employeeId || employee.id;
-    const account = {
-      akunId: employeeId,
-      employeeId,
-      namaLengkap: employee.namaLengkap || employee.name || 'Tanpa Nama',
-      email: employee.email || '',
-      peran: 'PM',
-      roleCode: 'PM'
-    };
-    this.pmAccounts = [...this.pmAccounts, account];
-    localStorage.setItem('pmAccounts', JSON.stringify(this.pmAccounts));
-    this.renderAccountSwitcher(this.getAccountKey(account));
-    document.getElementById('addPmAccountPanel')?.classList.add('hidden');
-    document.getElementById('btnAddPmAccount')?.setAttribute('aria-expanded', 'false');
-    await this.switchAccount(this.getAccountKey(account));
-  }
-
-  // Switch Akun Demo Lokal: wajib memperbarui token Bearer via /api/v1/auth/demo-switch
-  async switchAccount(accountKey) {
-    let selectedAccount = null;
-
-    if (accountKey === 'AM') {
-      selectedAccount = this.amAccount;
-    } else {
-      selectedAccount = this.getPmAccounts().find(account => this.getAccountKey(account) === accountKey);
-    }
-
-    if (!selectedAccount) return;
-
-    try {
-      const switchRes = await demoSwitchAccount({
-        role: selectedAccount.peran,
-        akunId: selectedAccount.akunId,
-        employeeId: selectedAccount.employeeId,
-        namaLengkap: selectedAccount.namaLengkap,
-        email: selectedAccount.email
-      });
-
-      localStorage.setItem('token', switchRes.accessToken || switchRes.token);
-      this.currentUser = {
-        ...selectedAccount,
-        ...(switchRes.user || {})
-      };
-      localStorage.setItem('user', JSON.stringify(this.currentUser));
-      this.updateAuthModeBadges(switchRes.authMode || 'DEMO_LOCAL');
-
-      DashboardView.currentPage = 1;
-      this.updateSidebarProfile(this.currentUser);
-      if (this.currentView === 'audit') {
-        await this.navigateToAuditLogs();
-      } else {
-        await this.navigateToDashboard();
-      }
-      this.showToast(`[Mode Demo Lokal] Beralih ke ${this.currentUser.peran} · ${this.currentUser.namaLengkap}`);
-    } catch (err) {
-      this.showToast(err.message || 'Gagal beralih akun demo lokal', true);
-    }
   }
 
   // Modal Login F-1 Live (Strict — Tidak Diam-Diam Fallback ke Demo)
@@ -410,32 +243,31 @@ class AppRouter {
         .replace(/\s*\(Demo\)\s*/gi, '')
         .trim();
 
-    const f1User = {
-      akunId: authData.user.akunId,
-      employeeId: authData.user.employeeId || null,
-      namaLengkap: cleanName,
-      email: authData.user.email || emailOrUsername,
-      peran: authData.user.peran || 'AM',
-      roleCode: authData.user.roleCode || authData.user.peran || 'AM'
-    };
+      const f1User = {
+        akunId: authData.user.akunId,
+        employeeId: authData.user.employeeId || null,
+        namaLengkap: cleanName,
+        email: authData.user.email || emailOrUsername,
+        peran: authData.user.peran || 'AM',
+        roleCode: authData.user.roleCode || authData.user.peran || 'AM'
+      };
 
-    this.currentUser = f1User;
-    if (f1User.peran === 'AM') {
-      this.amAccount = f1User;
-    }
-    localStorage.setItem('user', JSON.stringify(f1User));
-    this.updateAuthModeBadges(authData.authMode || 'F1_LIVE_API');
-    await this.syncAccountsWithF2();
-    this.renderAccountSwitcher();
-    this.updateSidebarProfile(f1User);
-    this.closeF1LoginModal();
+      this.isAuthenticated = true;
+      this.currentUser = f1User;
+      this.authMode = authData.authMode || 'F1_LIVE_API';
+      localStorage.setItem('user', JSON.stringify(f1User));
 
-    if (this.currentView === 'audit') {
-      await this.navigateToAuditLogs();
-    } else {
-      await this.navigateToDashboard();
-    }
-    this.showToast(`[Mode Live] Login berhasil sebagai ${f1User.namaLengkap} (${f1User.peran})`);
+      if (passwordInput) passwordInput.value = '';
+      this.updateSidebarProfile(f1User);
+      this.closeF1LoginModal();
+
+      DashboardView.currentPage = 1;
+      if (this.currentView === 'audit') {
+        await this.navigateToAuditLogs();
+      } else {
+        await this.navigateToDashboard();
+      }
+      this.showToast(`[Mode Live] Login berhasil sebagai ${f1User.namaLengkap} (${f1User.peran})`);
     } catch (err) {
       if (errBox) {
         const cleanMsg = (err.message || '')
@@ -445,10 +277,9 @@ class AppRouter {
         const isCredentialError = /salah|invalid|credential|unauthorized/i.test(cleanMsg);
         errBox.textContent = isCredentialError
           ? 'Email, username, atau password salah.'
-          : (cleanMsg || 'Email, username, atau password salah.');
+          : (cleanMsg || 'Gagal terhubung ke layanan autentikasi F-1.');
         errBox.classList.remove('hidden');
       }
-      
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -457,47 +288,80 @@ class AppRouter {
     }
   }
 
-  // Inisialisasi sesi awal: jaga sesi aktif yang sudah sah, atau buat token awal jika belum ada
+  renderLoginRequiredState() {
+    this.currentView = 'login-required';
+    if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Autentikasi layanan';
+    if (this.appContent) {
+      this.appContent.innerHTML = `
+        <div class="max-w-md mx-auto mt-16 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 text-center space-y-4">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
+            F-1
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-base font-bold text-slate-900">Autentikasi Layanan Diperlukan</h2>
+            <p class="text-xs text-slate-500">
+              Silakan masuk menggunakan akun layanan F-1 (AM atau PM) untuk mengakses dasbor dan data proyek D-1.
+            </p>
+          </div>
+          <button id="btnPromptF1Login" type="button" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+            Masuk dengan Akun F-1
+          </button>
+        </div>
+      `;
+      document.getElementById('btnPromptF1Login')?.addEventListener('click', () => {
+        this.openF1LoginModal();
+      });
+    }
+  }
+
+  // Inisialisasi sesi awal: verifikasi token sah ke backend, tanpa auto-demo
   async ensureInitialSession() {
     const existingToken = localStorage.getItem('token');
     if (existingToken) {
       try {
         const session = await fetchAuthSession();
         if (session?.authenticated && session?.actor) {
-          this.updateAuthModeBadges(session.authMode || this.authMode);
-          return;
+          const actor = session.actor;
+          const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
+          this.isAuthenticated = true;
+          this.authMode = session.authMode || 'F1_LIVE_API';
+          this.currentUser = {
+            akunId: actor.actorUserId || savedUser?.akunId || '',
+            employeeId: actor.employeeId || savedUser?.employeeId || null,
+            namaLengkap: actor.actorName || savedUser?.namaLengkap || 'Pengguna F-1',
+            email: actor.email || savedUser?.email || '',
+            peran: actor.actorRole || savedUser?.peran || 'AM',
+            roleCode: actor.rawRoleCode || actor.actorRole || savedUser?.roleCode || 'AM'
+          };
+          localStorage.setItem('user', JSON.stringify(this.currentUser));
+          this.updateSidebarProfile(this.currentUser);
+          return true;
         }
-      } catch {
-        // Lanjut membuat sesi lokal baru jika token lama tidak valid
+      } catch (err) {
+        console.warn('[D1] Gagal memeriksa sesi aktif:', err.message);
       }
     }
 
-    // Awal buka atau setelah Reset Sesi -> masuk ke Mode Lokal (tidak auto-login ke F-1)
-    try {
-      const switchRes = await demoSwitchAccount({
-        role: 'AM',
-        akunId: this.amAccount.akunId,
-        employeeId: this.amAccount.employeeId,
-        namaLengkap: this.amAccount.namaLengkap,
-        email: this.amAccount.email
-      });
-
-      localStorage.setItem('token', switchRes.accessToken || switchRes.token);
-      this.currentUser = {
-        ...this.amAccount,
-        ...(switchRes.user || {})
-      };
-      localStorage.setItem('user', JSON.stringify(this.currentUser));
-      this.updateAuthModeBadges(switchRes.authMode || 'DEMO_LOCAL');
-      this.renderAccountSwitcher();
-      this.updateSidebarProfile(this.currentUser);
-    } catch (err) {
-      console.warn('[D1] Gagal menginisialisasi sesi lokal:', err.message);
-      this.updateAuthModeBadges('DEMO_LOCAL');
-    }
+    // Tidak ada token sah -> kembali ke kondisi netral Belum Masuk
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('authMode');
+    this.isAuthenticated = false;
+    this.currentUser = null;
+    this.authMode = 'ANONYMOUS';
+    this.updateSidebarProfile(null);
+    this.renderLoginRequiredState();
+    this.openF1LoginModal();
+    return false;
   }
 
   async navigateToDashboard() {
+    if (!this.isAuthenticated || !this.currentUser) {
+      this.renderLoginRequiredState();
+      this.openF1LoginModal();
+      return;
+    }
+
     this.currentView = 'dashboard';
     this.setActiveNav('navProjectIntake');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Dasbor proyek';
@@ -519,8 +383,7 @@ class AppRouter {
       try {
         const json = await fetchProjects({
           page: 1,
-          limit: 100,
-          pmEmployeeId: this.currentUser.peran === 'PM' ? this.currentUser.employeeId : undefined
+          limit: 100
         });
         const projects = json.data || json.items || json || [];
 
@@ -596,6 +459,12 @@ class AppRouter {
 
   // Halaman Jejak Audit Global (Membaca GET /api/v1/audit-logs - AU-04)
   async navigateToAuditLogs() {
+    if (!this.isAuthenticated || !this.currentUser) {
+      this.renderLoginRequiredState();
+      this.openF1LoginModal();
+      return;
+    }
+
     this.currentView = 'audit';
     this.setActiveNav('navAuditLog');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Jejak Audit (Append-Only)';
@@ -611,7 +480,7 @@ class AppRouter {
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-1">
-              Menampilkan 8 elemen audit permanen dari SQLite (persisten pasca-restart server, tidak dapat diubah/dihapus).
+              Menampilkan 8 elemen audit permanen dari PostgreSQL (persisten pasca-restart server, tidak dapat diubah/dihapus).
             </p>
           </div>
           <button id="btnRefreshAudit" type="button" class="inline-flex items-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
@@ -764,7 +633,7 @@ class AppRouter {
             <div class="font-semibold text-slate-800">${escapeHtml(item.actor?.name || item.actor?.userId || '—')}</div>
             <div class="flex items-center flex-wrap gap-1 mt-1">
               <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">${escapeHtml(item.actor?.role || 'SYSTEM')}</span>
-              <span class="px-1.5 py-0.5 rounded ${item.actor?.authMode === 'F1_LIVE_API' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-medium text-[10px]">${escapeHtml(item.actor?.authMode || 'DEMO_LOCAL')}</span>
+              <span class="px-1.5 py-0.5 rounded ${item.actor?.authMode === 'F1_LIVE_API' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-medium text-[10px]">${escapeHtml(item.actor?.authMode || 'SEED_INITIAL')}</span>
             </div>
           </td>
           <td class="px-4 py-3">
@@ -792,7 +661,7 @@ class AppRouter {
   }
 
   async navigateToCreate() {
-    if (this.currentUser.peran !== 'AM') {
+    if (!this.isAuthenticated || !this.currentUser || this.currentUser.peran !== 'AM') {
       this.showToast('Hanya akun AM yang dapat membuat proyek', true);
       return;
     }
@@ -807,7 +676,7 @@ class AppRouter {
   }
 
   async navigateToEdit(projectId) {
-    if (this.currentUser.peran !== 'AM') {
+    if (!this.isAuthenticated || !this.currentUser || this.currentUser.peran !== 'AM') {
       this.showToast('Hanya akun AM yang dapat mengubah proyek', true);
       return;
     }
@@ -871,6 +740,12 @@ class AppRouter {
   }
 
   async navigateToDetail(projectId) {
+    if (!this.isAuthenticated || !this.currentUser) {
+      this.renderLoginRequiredState();
+      this.openF1LoginModal();
+      return;
+    }
+
     this.currentView = 'detail';
     this.setActiveNav('navProjectIntake');
     if (this.breadcrumbCurrent) this.breadcrumbCurrent.textContent = 'Detail proyek';
@@ -888,70 +763,54 @@ class AppRouter {
   }
 
   async init() {
-    this.updateSidebarProfile();
+    this.updateSidebarProfile(null);
     await this.loadComponents();
+
+    const requireLoginFirst = () => {
+      if (!this.isAuthenticated) {
+        this.openF1LoginModal();
+        this.showToast('Silakan login terlebih dahulu menggunakan akun F-1.', true);
+        return false;
+      }
+      return true;
+    };
 
     ['navProjectIntake', 'menuIntake'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', (e) => {
         e.preventDefault();
-        this.navigateToDashboard();
+        if (requireLoginFirst()) this.navigateToDashboard();
       });
     });
 
     document.getElementById('navAuditLog')?.addEventListener('click', (e) => {
       e.preventDefault();
-      this.navigateToAuditLogs();
+      if (requireLoginFirst()) this.navigateToAuditLogs();
     });
 
     document.getElementById('breadcrumbRoot')?.addEventListener('click', () => {
-      this.navigateToDashboard();
+      if (requireLoginFirst()) this.navigateToDashboard();
     });
 
-    document.getElementById('btnLogout')?.addEventListener('click', () => {
-      localStorage.clear();
-      location.reload();
+    // 1 Tombol Dinamis Sidebar: Login saat belum masuk, Logout saat sudah masuk
+    document.getElementById('btnAuthAction')?.addEventListener('click', () => {
+      if (this.isAuthenticated) {
+        localStorage.clear();
+        location.reload();
+      } else {
+        this.openF1LoginModal();
+      }
     });
 
     // Modal Login F-1 Live
-    document.getElementById('btnOpenF1Login')?.addEventListener('click', () => this.openF1LoginModal());
     document.getElementById('btnCloseF1Modal')?.addEventListener('click', () => this.closeF1LoginModal());
     document.getElementById('btnCancelF1Modal')?.addEventListener('click', () => this.closeF1LoginModal());
     document.getElementById('f1LoginForm')?.addEventListener('submit', (e) => this.handleF1LoginSubmit(e));
 
-    // Switch Akun Demo Lokal
-    document.getElementById('accountSwitcher')?.addEventListener('change', (event) => {
-      this.switchAccount(event.target.value);
-    });
-
-    document.getElementById('btnAddPmAccount')?.addEventListener('click', async () => {
-      const panel = document.getElementById('addPmAccountPanel');
-      if (!panel) return;
-      panel.classList.toggle('hidden');
-      document.getElementById('btnAddPmAccount')?.setAttribute(
-        'aria-expanded',
-        String(!panel.classList.contains('hidden'))
-      );
-      if (!panel.classList.contains('hidden')) {
-        try {
-          await this.loadPmCandidates();
-        } catch (err) {
-          panel.classList.add('hidden');
-          document.getElementById('btnAddPmAccount')?.setAttribute('aria-expanded', 'false');
-          console.error('Gagal memuat daftar akun PM:', err);
-          this.showToast(err.message || 'Gagal memuat daftar pegawai PM', true);
-        }
-      }
-    });
-    document.getElementById('btnSavePmAccount')?.addEventListener('click', () => this.addPmAccount());
-    document.getElementById('btnCancelAddPmAccount')?.addEventListener('click', () => {
-      document.getElementById('addPmAccountPanel')?.classList.add('hidden');
-      document.getElementById('btnAddPmAccount')?.setAttribute('aria-expanded', 'false');
-    });
-
     // Pastikan token aktif sah sebelum merender data terautentikasi
-    await this.ensureInitialSession();
-    await this.syncAccountsWithF2();
-    await this.navigateToDashboard();
+    const isAuthenticated = await this.ensureInitialSession();
+    if (isAuthenticated) {
+      await this.navigateToDashboard();
+    }
   }
 }
 
