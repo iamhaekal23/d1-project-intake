@@ -24,8 +24,8 @@ export const FormView = {
   },
 
   async loadMasterData() {
+    // 1. Ambil data SDM (PM) dari F-2 melalui helper API
     try {
-      // 1. Ambil data SDM melalui helper API
       const jsonSdm = await fetchEmployees();
       this.employeesList = jsonSdm.items || jsonSdm.data || (Array.isArray(jsonSdm) ? jsonSdm : []);
 
@@ -41,8 +41,15 @@ export const FormView = {
           ) && !title.includes('junior');
         });
 
-        // Gunakan hasil filter jika ada; jika tidak ada, gunakan daftar SDM yang tersedia
-        const targetPmList = pmEmployees.length > 0 ? pmEmployees : this.employeesList;
+        // Prioritaskan SDM PM asli F-2 (mis. Sandy Walsh) dan saring entri akun uji F-1 ("PM Uji")
+        const realF2Pms = pmEmployees.filter(emp => {
+          const nama = (emp.namaLengkap || emp.name || '').toLowerCase();
+          return !nama.includes('pm uji');
+        });
+
+        const targetPmList = realF2Pms.length > 0
+          ? realF2Pms
+          : (pmEmployees.length > 0 ? pmEmployees : this.employeesList);
 
         if (targetPmList.length === 0) {
           pmSelect.innerHTML = '<option value="">-- Tidak ada PM tersedia --</option>';
@@ -55,8 +62,18 @@ export const FormView = {
           }).join('');
         }
       }
+    } catch (err) {
+      console.error('[FormView] Gagal memuat data master SDM (F-2):', err);
+    }
 
-      // 2. Ambil data Klien melalui helper API
+    // 2. Ambil data Klien dari F-6 (lewati jika peran aktif adalah PM karena F-6 menolak PM dengan 403)
+    const activeUser = JSON.parse(localStorage.getItem('user') || 'null');
+    const activeRole = String(activeUser?.peran || activeUser?.roleCode || '').toUpperCase();
+    if (activeRole === 'PM') {
+      return;
+    }
+
+    try {
       const jsonClients = await fetchClients();
       this.clientsList = jsonClients.data || jsonClients.items || (Array.isArray(jsonClients) ? jsonClients : []);
 
@@ -73,7 +90,7 @@ export const FormView = {
         }
       }
     } catch (err) {
-      console.error('[FormView] Gagal memuat data master SDM / Klien:', err);
+      console.error('[FormView] Gagal memuat data master Klien (F-6):', err);
     }
   },
 
@@ -111,8 +128,8 @@ export const FormView = {
     // Sinkronkan nama AM dengan sesi aktif F-1
     const amInput = document.getElementById('amName');
     if (amInput) {
-      const user = JSON.parse(localStorage.getItem('user')) || { namaLengkap: 'Fikri Lazuardi Fadilla' };
-      amInput.value = user.namaLengkap || 'Fikri Lazuardi Fadilla';
+      const user = JSON.parse(localStorage.getItem('user') || 'null') || { namaLengkap: 'Account Manager' };
+      amInput.value = user.namaLengkap || 'Account Manager';
     }
 
     const dispVal = document.getElementById('indicativeValueDisplay');
@@ -151,7 +168,7 @@ export const FormView = {
     if (pName) pName.value = project.projectName || '';
 
     const amInput = document.getElementById('amName');
-    if (amInput) amInput.value = project.amName || 'Fikri Lazuardi Fadilla';
+    if (amInput) amInput.value = project.amName || 'Account Manager';
 
     const sDate = document.getElementById('startDate');
     if (sDate) sDate.value = project.startDate || '';
@@ -180,6 +197,7 @@ export const FormView = {
         const customOpt = document.createElement('option');
         customOpt.value = project.clientId || project.clientName;
         customOpt.textContent = project.clientName;
+        customOpt.setAttribute('data-name', project.clientName);
         customOpt.selected = true;
         clientSelect.prepend(customOpt);
       }
@@ -199,6 +217,7 @@ export const FormView = {
         const customOpt = document.createElement('option');
         customOpt.value = project.pmEmployeeId || 'SDM-TEMP';
         customOpt.textContent = `${project.pmName} · Project Manager`;
+        customOpt.setAttribute('data-name', project.pmName);
         customOpt.selected = true;
         pmSelect.prepend(customOpt);
       }
@@ -290,10 +309,10 @@ export const FormView = {
     const pmSelect = document.getElementById('pmSelect');
     const rawVal = document.getElementById('indicativeValue')?.value || '0';
 
-    const currentUser = JSON.parse(localStorage.getItem('user')) || {
-      namaLengkap: 'Fikri Lazuardi Fadilla'
+    const currentUser = JSON.parse(localStorage.getItem('user') || 'null') || {
+      namaLengkap: 'Account Manager'
     };
-    const amNameVal = document.getElementById('amName')?.value?.trim() || currentUser.namaLengkap || 'Fikri Lazuardi Fadilla';
+    const amNameVal = document.getElementById('amName')?.value?.trim() || currentUser.namaLengkap || 'Account Manager';
 
     const payload = {
       projectName: document.getElementById('projectName').value.trim(),
