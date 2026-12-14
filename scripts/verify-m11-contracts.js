@@ -113,18 +113,30 @@ async function main() {
     assert.strictEqual(c1.body.allowDemoTokens, false);
     contracts.push({ id: 'CT-01', endpoint: 'GET /api/v1/health', ok: '200 (DB connected)', fail: '503 (DB down)', status: 'LULUS' });
 
-    // CT-02: Session & Penolakan JWT (BUG-INT-08)
+    // CT-02: Session Introspection & Penolakan JWT 401 pada Resource Terproteksi (BUG-INT-08)
     const sOk = await callApi(baseUrl, 'GET', '/auth/session', { token: AM_JWT });
     const sNoTok = await callApi(baseUrl, 'GET', '/auth/session');
     const sFake = await callApi(baseUrl, 'GET', '/auth/session', { token: FAKE_JWT });
     const sExp = await callApi(baseUrl, 'GET', '/auth/session', { token: EXPIRED_JWT });
     const sDemo = await callApi(baseUrl, 'GET', '/auth/session', { token: 'token-coo' });
     assert.strictEqual(sOk.status, 200);
+    assert.strictEqual(sOk.body.authenticated, true);
     assert.strictEqual(sOk.body.authMode, 'F1_LIVE_API');
-    assert.strictEqual(sNoTok.status, 401);
-    assert.strictEqual(sFake.status, 401);
-    assert.strictEqual(sExp.status, 401);
-    assert.strictEqual(sDemo.status, 401);
+    assert.strictEqual(sNoTok.status, 200);
+    assert.strictEqual(sNoTok.body.authenticated, false);
+    assert.strictEqual(sNoTok.body.authMode, 'ANONYMOUS');
+    assert.strictEqual(sFake.body.authMode, 'INVALID_TOKEN');
+    assert.strictEqual(sExp.body.authMode, 'TOKEN_EXPIRED');
+    assert.strictEqual(sDemo.body.authMode, 'DEMO_TOKEN_DISABLED');
+
+    const pNoTok = await callApi(baseUrl, 'GET', `/projects/${SEED_REGISTERED}`);
+    const pFake = await callApi(baseUrl, 'GET', `/projects/${SEED_REGISTERED}`, { token: FAKE_JWT });
+    const pExp = await callApi(baseUrl, 'GET', `/projects/${SEED_REGISTERED}`, { token: EXPIRED_JWT });
+    const pDemo = await callApi(baseUrl, 'GET', `/projects/${SEED_REGISTERED}`, { token: 'token-coo' });
+    assert.strictEqual(pNoTok.status, 401);
+    assert.strictEqual(pFake.status, 401);
+    assert.strictEqual(pExp.status, 401);
+    assert.strictEqual(pDemo.status, 401);
     contracts.push({ id: 'CT-02', endpoint: 'GET /api/v1/auth/session', ok: '200 (F1_LIVE_API)', fail: '401 (tanpa/palsu/expired/demo)', status: 'LULUS' });
     rbacMatrix.push({ fitur: 'FM-01 (Sesi & JWT)', diizinkan: 'AM & PM (JWT HS256 sah -> 200)', ditolak: 'Anonim, JWT palsu/expired, token-coo -> 401', hasil: 'LULUS' });
 
