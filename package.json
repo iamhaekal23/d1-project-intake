@@ -10,7 +10,8 @@
     "db:seed": "node scripts/seed.js",
     "db:studio": "prisma studio",
     "test": "node tests/run-tests.js",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:contracts": "node scripts/verify-m11-contracts.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
