@@ -4,7 +4,7 @@ info:
   description: >-
     Spesifikasi Kontrak REST API Resmi untuk Modul Registrasi Proyek dan Project Intake (D-1),
     Enterprise Resource Planning (ERP) PT Anaheim Nimbus Universal. Modul ini bertindak sebagai
-    Single Source of Truth (SSOT) data proyek kanonis bagi modul hilir (E-1, E-2, E-3, E-5, D-3).
+    Single Source of Truth (SSOT) data proyek kanonis bagi modul hilir (D-2, E-2, E-3, E-5, D-3).
     Versi 0.3.0 menyelaraskan perbaikan INT-01 s.d. INT-06, penegakan aturan bisnis sisi server
     (BR-01 s.d. BR-03), pemisahan autentikasi F-1 Live JWT vs Mode Demo Lokal, header korelasi
     (X-Correlation-Id), idempotency (Idempotency-Key), serta jejak audit permanen 8 elemen.
@@ -15,7 +15,7 @@ info:
 
 servers:
   - url: http://localhost:3000/api/v1
-    description: Server Aplikasi Lokal (Node.js Express + Prisma SQLite)
+    description: Server Aplikasi Lokal (Node.js Express + Prisma PostgreSQL)
   - url: http://127.0.0.1:4010/api/v1
     description: Mock Server Lokal (Prism CLI)
 
@@ -126,7 +126,7 @@ paths:
                     type: boolean
                   authMode:
                     type: string
-                    enum: [F1_LIVE_API, DEMO_LOCAL, LOCAL_FALLBACK_D1, SERVICE_TOKEN, ANONYMOUS, INVALID_TOKEN]
+                    enum: [F1_LIVE_API, DEMO_LOCAL, LOCAL_FALLBACK_D1, SERVICE_TOKEN, ANONYMOUS, INVALID_TOKEN, TOKEN_EXPIRED, DEMO_TOKEN_DISABLED]
                   isDemo:
                     type: boolean
                   actor:
@@ -730,7 +730,7 @@ paths:
     get:
       summary: Membaca daftar catatan jejak audit dengan filter dan urutan waktu (AU-04)
       description: >-
-        Menyajikan catatan audit permanen 8 elemen dari SQLite. Mendukung filter berdasarkan
+        Menyajikan catatan audit permanen 8 elemen dari PostgreSQL. Mendukung filter berdasarkan
         objectId/projectId, action, outcome, correlationId, actorRole, dan urutan timestamp.
       operationId: listAuditLogs
       tags:
@@ -987,16 +987,16 @@ components:
           example: Sistem Audit Proyek D1
         clientId:
           type: string
-          example: PTFIKRI
+          example: CLI-001
         clientName:
           type: string
-          example: PT Fikri Solusi Mandiri
+          example: PT Maju Jaya
         pmEmployeeId:
           type: string
           example: 01929b4a-5f10-7a22-9d44-3c8f1b2e7a01
         pmName:
           type: string
-          example: Haekal Khadafy
+          example: Sandy Walsh
         startDate:
           type: string
           format: date
@@ -1044,24 +1044,24 @@ components:
           example: Implementasi Sistem ERP Cloud Phase 1
         clientId:
           type: string
-          example: PTFIKRI
+          example: CLI-001
         clientName:
           type: string
-          example: PT Fikri Solusi Mandiri
+          example: PT Maju Jaya
         amEmployeeId:
           type: string
           format: uuid
-          example: 01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1
+          example: 01929b4a-5f10-7a22-9d44-3c8f1b2e7a97
         amName:
           type: string
-          example: Fikri Lazuardi Fadilla
+          example: Account Manager
         pmEmployeeId:
           type: string
           format: uuid
           example: 01929b4a-5f10-7a22-9d44-3c8f1b2e7a01
         pmName:
           type: string
-          example: Haekal Khadafy
+          example: Sandy Walsh
         startDate:
           type: string
           format: date
