@@ -184,20 +184,31 @@ async function main() {
     rbacMatrix.push({ fitur: 'FM-02 (Draf Proyek)', diizinkan: 'AM -> 201 Created (DRAFT)', ditolak: 'PM -> 403 FORBIDDEN_ROLE', hasil: 'LULUS' });
 
     // CT-05: Kelengkapan WI-01 & Status PO (FM-03)
-    const docPmForbid = await callApi(baseUrl, 'PATCH', `/projects/${createdId}/documents-status`, {
+    const putPmForbid = await callApi(baseUrl, 'PUT', `/projects/${createdId}`, {
       token: PM_JWT,
-      body: { documentsComplete: true, poReceived: false }
+      body: {
+        projectName: 'Ubah oleh PM Ditolak',
+        startDate: '2026-12-01',
+        targetEndDate: '2027-03-01',
+        documentsComplete: true,
+        poReceived: false
+      }
+    });
+    const docBadBody = await callApi(baseUrl, 'PATCH', `/projects/${createdId}/documents-status`, {
+      token: AM_JWT,
+      body: {}
     });
     const docAmOk = await callApi(baseUrl, 'PATCH', `/projects/${createdId}/documents-status`, {
       token: AM_JWT,
       body: { documentsComplete: true, poReceived: false }
     });
-    assert.strictEqual(docPmForbid.status, 403);
+    assert.strictEqual(putPmForbid.status, 403);
+    assert.strictEqual(docBadBody.status, 400);
     assert.strictEqual(docAmOk.status, 200);
     assert.strictEqual(docAmOk.body.data.documentsComplete, true);
     assert.strictEqual(docAmOk.body.data.poReceived, false);
-    contracts.push({ id: 'CT-05', endpoint: 'PATCH /projects/{id}/documents-status', ok: '200 (WI-01=true, poReceived=false)', fail: '400, 403 (PM)', status: 'LULUS' });
-    rbacMatrix.push({ fitur: 'FM-03 (WI-01 & PO)', diizinkan: 'AM -> 200 OK', ditolak: 'PM -> 403 FORBIDDEN_ROLE', hasil: 'LULUS' });
+    contracts.push({ id: 'CT-05', endpoint: 'PUT /projects/{id} & PATCH /documents-status', ok: '200 (WI-01=true, poReceived=false)', fail: '400 (body kosong), 403 (PM ubah draf)', status: 'LULUS' });
+    rbacMatrix.push({ fitur: 'FM-03 (WI-01 & PO)', diizinkan: 'AM -> 200 OK', ditolak: 'PM ubah draf -> 403 FORBIDDEN_ROLE', hasil: 'LULUS' });
 
     // CT-06: Handover, Reject, & Approve (FM-04)
     const hoPmForbid = await callApi(baseUrl, 'POST', `/projects/${createdId}/handover`, { token: PM_JWT });
