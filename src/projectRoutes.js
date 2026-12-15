@@ -171,16 +171,18 @@ router.get('/projects/:projectId/charter', async (req, res, next) => {
       );
     }
 
-    const esc = (str) => String(str ?? '—')
-      .replace(/\\/g, '\\\\')
-      .replace(/\(/g, '\\(')
-      .replace(/\)/g, '\\)');
+    const esc = (str) => String(str ?? '-')
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
 
-    const rupiah = new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0
-    }).format(Number(project.indicativeValue || 0));
+    const formattedAmount = Math.round(Number(project.indicativeValue || 0))
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const rupiah = `Rp ${formattedAmount}`;
 
     const tglCetak = new Date().toLocaleDateString('id-ID', {
       day: '2-digit',
@@ -237,7 +239,7 @@ router.get('/projects/:projectId/charter', async (req, res, next) => {
     cmds.push('0.8 0.85 0.9 RG 1 w 40 439 m 555 439 l S');
 
     drawRow(411, 'Dokumen Standar WI-01', project.documentsComplete ? 'LENGKAP (RKS, SPK, Kontrak, KAK, SOW Terverifikasi)' : 'BELUM LENGKAP', true);
-    drawRow(389, 'Status Dokumen PO Fisik', project.poReceived ? 'PO FISIK TERVERIFIKASI (Penagihan E-2 Terbuka)' : 'BELUM ADA PO FISIK (Penagihan E-2 Diblokir Sementara)', true);
+    drawRow(389, 'Status Dokumen PO Fisik', project.poReceived ? 'PO FISIK TERVERIFIKASI (Penagihan D-2 Terbuka)' : 'BELUM ADA PO FISIK (Penagihan D-2 Diblokir Sementara)', true);
 
     cmds.push('0.94 0.97 1.0 rg');
     cmds.push('0.75 0.85 0.98 RG 0.8 w');
