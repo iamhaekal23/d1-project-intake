@@ -56,7 +56,7 @@ export const DashboardView = {
       const q = document.getElementById('searchInput')?.value.trim() || '';
       const status = document.getElementById('statusFilter')?.value || 'ALL';
       const amPm = document.getElementById('amPmFilter')?.value || 'ALL';
-      const pmEmployeeId = currentUser?.peran === 'PM' ? currentUser.employeeId : undefined;
+      const pmEmployeeId = undefined;
 
       // 1. Ambil data agregat kartu metrik
       const allRes = await fetchProjects({ page: 1, limit: 100, pmEmployeeId });
