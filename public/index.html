@@ -13,17 +13,27 @@
 </head>
 <body class="bg-[#f8fafc] text-slate-800 min-h-screen">
 
+  <!--BACKDROP SIDEBAR MOBILE-->
+  <div id="mobileSidebarBackdrop" class="fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden"></div>
+
   <!--SIDEBAR KIRI-->
-  <aside class="fixed inset-y-0 left-0 w-64 bg-[#0b1324] text-slate-300 flex flex-col justify-between z-40 border-r border-slate-800/80 select-none overflow-y-auto">
+  <aside id="appSidebar" class="fixed inset-y-0 left-0 w-64 bg-[#0b1324] text-slate-300 flex flex-col justify-between z-50 lg:z-40 border-r border-slate-800/80 select-none overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
     <div>
-      <div class="px-5 py-5 flex items-center space-x-3 border-b border-slate-800/60">
-        <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
-          <img src="/img/logo-anaheim.jpeg" alt="Logo PT Anaheim Nimbus Universal" class="w-full h-full object-contain">
+      <div class="px-5 py-5 flex items-center justify-between space-x-2 border-b border-slate-800/60">
+        <div class="flex items-center space-x-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+            <img src="/img/logo-anaheim.jpeg" alt="Logo PT Anaheim Nimbus Universal" class="w-full h-full object-contain">
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-white text-xs leading-tight tracking-wide">ANAHEIM NIMBUS UNIVERSAL</div>
+            <div class="text-[11px] font-semibold text-slate-300 leading-tight mt-0.5">UNIVERSAL ERP-D1</div>
+          </div>
         </div>
-        <div class="min-w-0">
-          <div class="font-bold text-white text-xs leading-tight tracking-wide">ANAHEIM NIMBUS UNIVERSAL</div>
-          <div class="text-[11px] font-semibold text-slate-300 leading-tight mt-0.5">UNIVERSAL ERP-D1</div>
-        </div>
+        <button id="btnCloseMobileMenu" type="button" aria-label="Tutup menu" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <!-- Menu Utama Modul D1 -->
@@ -86,25 +96,30 @@
     </div>
   </aside>
 
-  <!--AREA UTAMA-->
-  <div class="ml-64 flex flex-col min-h-screen">
+<!--AREA UTAMA-->
+  <div class="lg:ml-64 flex flex-col min-h-screen min-w-0">
 
     <!--Top Bar Sticky-->
-    <header class="bg-white border-b border-slate-200/80 px-8 py-3.5 flex justify-between items-center text-xs text-slate-500 sticky top-0 z-30">
-      <div class="flex items-center space-x-2">
-        <span class="hover:text-slate-800 cursor-pointer font-medium" id="breadcrumbRoot">Project Intake</span>
-        <span class="text-slate-400">›</span>
-        <span id="breadcrumbCurrent" class="font-semibold text-slate-800">Autentikasi layanan</span>
+    <header class="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3 flex justify-between items-center gap-2 text-xs text-slate-500 sticky top-0 z-30">
+      <div class="flex items-center space-x-2 min-w-0">
+        <button id="btnOpenMobileMenu" type="button" aria-label="Buka menu navigasi" class="lg:hidden p-1.5 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <span class="hover:text-slate-800 cursor-pointer font-medium hidden sm:inline shrink-0" id="breadcrumbRoot">Project Intake</span>
+        <span class="text-slate-400 hidden sm:inline">›</span>
+        <span id="breadcrumbCurrent" class="font-semibold text-slate-800 truncate">Autentikasi layanan</span>
       </div>
-      <div class="flex items-center space-x-2.5">
-        <span id="topBarAuthMode" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+      <div class="flex items-center space-x-2 shrink-0">
+        <span id="topBarAuthMode" class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap max-w-[165px] sm:max-w-none truncate">
           Belum Masuk · Silakan Login F-1
         </span>
       </div>
     </header>
 
     <!--Kontainer Dinamis Antarmuka-->
-    <main id="appContent" class="flex-1 p-8 max-w-7xl w-full mx-auto">
+    <main id="appContent" class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto min-w-0">
       <!--Konten dimuat secara modular oleh public/js/app.js-->
     </main>
 
@@ -164,11 +179,41 @@
   <div id="modalContainer"></div>
 
   <!--Notifikasi Toast Global-->
-  <div id="toast" class="fixed top-16 right-8 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-medium z-50 flex items-center space-x-2.5 border border-slate-700 transition-all duration-300">
+  <div id="toast" class="fixed top-16 right-4 left-4 sm:left-auto sm:right-8 hidden bg-slate-900 text-white px-4 sm:px-5 py-3 rounded-xl shadow-2xl text-xs font-medium z-[60] flex items-center space-x-2.5 border border-slate-700 transition-all duration-300">
     <span id="toastMsg">Pesan notifikasi</span>
   </div>
 
   <!--Inisialisasi Script Modular-->
   <script type="module" src="/js/app.js"></script>
+  <script>
+    (function () {
+      const sidebar = document.getElementById('appSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdrop');
+      const openBtn = document.getElementById('btnOpenMobileMenu');
+      const closeBtn = document.getElementById('btnCloseMobileMenu');
+      if (!sidebar || !backdrop) return;
+
+      const openMenu = () => {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      };
+      const closeMenu = () => {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      };
+
+      openBtn?.addEventListener('click', openMenu);
+      closeBtn?.addEventListener('click', closeMenu);
+      backdrop.addEventListener('click', closeMenu);
+      ['navProjectIntake', 'navAuditLog', 'btnAuthAction'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => {
+          if (window.innerWidth < 1024) closeMenu();
+        });
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+      });
+    })();
+  </script>
 </body>
 </html>
