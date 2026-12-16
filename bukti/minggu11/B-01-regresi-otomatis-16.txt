@@ -1,0 +1,42 @@
+Tag Rilis : minggu-11-demo
+Commit SHA: 2b2a0b6e10fa7368a886dc0ada8a0cfd1fff39e1
+Waktu Uji : 2026-12-15T16:25:20+07:00
+
+
+> d1-project-intake@0.3.0 test
+> node tests/run-tests.js
+
+==================================================================
+PENGUJIAN OTOMATIS — MODUL D-1 PROJECT INTAKE (POSTGRESQL + JWT)
+==================================================================
+
+[Setup] Mereset basis data uji via scripts/seed.js --reset...
+[Seed D-1] Mode --reset aktif: mengosongkan tabel uji...
+✓ [Seed D-1] Selesai (idempotent): 4 proyek (PM: Sandy Walsh F-2) + 9 log audit 8 elemen tersinkron.
+[Setup] Server uji aktif sementara di http://127.0.0.1:62175/api/v1
+
+[Auth] Cek pemisahan Login F-1 Strict: HTTP 401 (INVALID_CREDENTIALS)
+[Auth] JWT HS256 AM tersamar: eyJhbGciOiJIUz...
+[Auth] JWT HS256 PM tersamar: eyJhbGciOiJIUz...
+
+[LULUS] SEC-01 (BUG-INT-08 - Verifikasi Tanda Tangan JWT & Kunci Demo): Health=200 (DB connected), JWT palsu=401, expired=401, token-coo/demo terkunci, JWT sah=200
+[LULUS] TC-01 (BR-01 - Berhasil): HTTP 201, status=DRAFT, eventId=01a27905-5f12-77f5-9b89-e05c83dd6e10, corrId=req-79f57112-dcad-4467-a533-5f4dc68e1ba7
+[LULUS] TC-02 (BR-01 - Ditolak): Tanggal terbalik=400, nama 4 kar=400, peran PM=403 (corrId=req-be5df911-c0df-49e1-8330-5e0efb41dd8f)
+[LULUS] TC-03 (BR-01 - Batas): HTTP 201 diterima pada batas tepat 5 karakter & tanggal mulai=selesai
+[LULUS] AU-05 (AUDIT - Rollback Gagal Audit): HTTP 503 rolledBack=true; state proyek tetap UNDER_REVIEW & kode tetap null
+[LULUS] TC-05 (BR-02 - Ditolak): AM approve=403, PM reject 10 kar=400 (corrId=req-b19f78c8-fa2b-4c72-8293-45ffe4d3aa6e)
+[LULUS] AU-03 (AUDIT - Penolakan Tanpa Audit Sukses Palsu): Data tetap UNDER_REVIEW, tidak ada audit SUCCESS palsu, log REJECTED eventId=01a27905-66c8-7923-97da-72e9e1a6d13e
+[LULUS] TC-06 (BR-02 - Batas): 19 kar=400 (ditolak), tepat 20 kar=200 -> REVISI_HANDOVER (eventId=01a27905-6d30-7c98-b418-03608044cb6f)
+[LULUS] AU-02 (AUDIT - Perubahan Penting 2 (REJECT_HANDOVER)): eventId=01a27905-6d30-7c98-b418-03608044cb6f, corrId=req-02461ff2-bc84-47e9-af2e-71d65611dbe2, UNDER_REVIEW -> REVISI_HANDOVER
+[LULUS] TC-04 (BR-02 - Berhasil): HTTP 200 -> REGISTERED, kode=202602, poReceived=true, eventId=01a27905-74ae-7d8c-ba5c-5efbb1935e4a
+[LULUS] AU-01 (AUDIT - Perubahan Penting 1 (APPROVE_HANDOVER)): eventId=01a27905-74ae-7d8c-ba5c-5efbb1935e4a, corrId=req-5e914922-0b3b-4d2e-a004-e2665b21b37b, UNDER_REVIEW -> REGISTERED (202602)
+[LULUS] AU-06 (AUDIT - Uji Retry Idempotency-Key): idempotentReplay=true, kode tetap 202602, log RETRY eventId=01a27905-788f-7d35-a04e-d7ff4eb06e40
+[LULUS] TC-08 (BR-03 - Ditolak): Tanpa token=401, non-UUID=400, PM hapus=403, hapus REGISTERED=400
+[LULUS] TC-09 (BR-03 - Batas): Tepat setelah status berpindah DRAFT -> UNDER_REVIEW, DELETE ditolak 400
+[LULUS] TC-07 (BR-03 - Berhasil): HTTP 200 draf terhapus (GET=404), jejak audit CREATE_DRAFT & DELETE_DRAFT tetap utuh (eventId=01a27905-84d0-7272-bc06-5e2dca514345)
+[LULUS] AU-04 (AUDIT - Restart & Proteksi Immutable): Audit 01a27905-74ae-7d8c-ba5c-5efbb1935e4a tetap terbaca pasca-restart; PUT/DELETE audit ditolak 403 AUDIT_LOG_IMMUTABLE
+
+==================================================================
+REKAP PENGUJIAN: Total 16 | Lulus 16 | Gagal 0
+==================================================================
+Catatan: Jalankan "node scripts/seed.js --reset" untuk mengembalikan 4 proyek awal yang bersih.

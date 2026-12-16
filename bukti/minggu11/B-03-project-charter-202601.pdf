@@ -1,0 +1,167 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 4542 >>
+stream
+0.043 0.075 0.141 rg
+40 735 515 65 re f
+1 1 1 rg
+BT /F1 8 Tf 55 782 Td (PT ANAHEIM NIMBUS UNIVERSAL  |  ENTERPRISE RESOURCE PLANNING) Tj ET
+BT /F2 15 Tf 55 762 Td (LEMBAR PENGESAHAN PROJECT CHARTER) Tj ET
+0.7 0.8 0.9 rg
+BT /F1 8 Tf 55 747 Td (Dokumen Otorisasi & Serah Terima Proyek Kanonis \(Modul D-1 Project Intake\)) Tj ET
+0.06 0.46 0.43 rg
+440 752 100 32 re f
+1 1 1 rg
+BT /F1 7 Tf 452 771 Td (STATUS: REGISTERED) Tj ET
+BT /F2 12 Tf 452 757 Td (KODE 202601) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 10 Tf 40 710 Td (1. IDENTITAS UTAMA PROYEK) Tj ET
+0.8 0.85 0.9 RG 1 w 40 703 m 555 703 l S
+0.97 0.98 0.99 rg
+40 669 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 669 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 677 Td (Nama Proyek) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 9.5 Tf 215 677 Td (Implementasi Sistem ERP Cloud Phase 1) Tj ET
+0.97 0.98 0.99 rg
+40 647 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 647 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 655 Td (Kode Kanonis Resmi) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 9.5 Tf 215 655 Td (202601) Tj ET
+0.97 0.98 0.99 rg
+40 625 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 625 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 633 Td (ID Unik Proyek \(UUID v7\)) Tj ET
+0.06 0.09 0.16 rg
+BT /F1 9.5 Tf 215 633 Td (01924b1e-7f32-7a81-9b12-45e8a1234567) Tj ET
+0.97 0.98 0.99 rg
+40 603 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 603 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 611 Td (Instansi Klien Pemesan) Tj ET
+0.06 0.09 0.16 rg
+BT /F1 9.5 Tf 215 611 Td (PT Maju Jaya \(CLI-001\)) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 10 Tf 40 578 Td (2. PARAMETER ADMINISTRATIF, KOMERSIAL & PENANGGUNG JAWAB) Tj ET
+0.8 0.85 0.9 RG 1 w 40 571 m 555 571 l S
+0.97 0.98 0.99 rg
+40 537 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 537 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 545 Td (Account Manager \(AM\)) Tj ET
+0.06 0.09 0.16 rg
+BT /F1 9.5 Tf 215 545 Td (Account Manager) Tj ET
+0.97 0.98 0.99 rg
+40 515 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 515 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 523 Td (Project Manager \(PM\)) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 9.5 Tf 215 523 Td (Sandy Walsh) Tj ET
+0.97 0.98 0.99 rg
+40 493 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 493 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 501 Td (Estimasi Periode Proyek) Tj ET
+0.06 0.09 0.16 rg
+BT /F1 9.5 Tf 215 501 Td (2026-03-01  s.d.  2026-08-31) Tj ET
+0.97 0.98 0.99 rg
+40 471 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 471 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 479 Td (Nilai Indikatif Proyek) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 9.5 Tf 215 479 Td (Rp 950.000.000) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 10 Tf 40 446 Td (3. STATUS KELENGKAPAN DOKUMEN SERAH TERIMA \(WI-01 & PO\)) Tj ET
+0.8 0.85 0.9 RG 1 w 40 439 m 555 439 l S
+0.97 0.98 0.99 rg
+40 405 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 405 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 413 Td (Dokumen Standar WI-01) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 9.5 Tf 215 413 Td (LENGKAP \(RKS, SPK, Kontrak, KAK, SOW Terverifikasi\)) Tj ET
+0.97 0.98 0.99 rg
+40 383 165 22 re f
+0.90 0.92 0.95 RG 0.5 w
+40 383 515 22 re S
+0.39 0.45 0.55 rg
+BT /F2 9 Tf 48 391 Td (Status Dokumen PO Fisik) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 9.5 Tf 215 391 Td (PO FISIK TERVERIFIKASI \(Penagihan D-2 Terbuka\)) Tj ET
+0.94 0.97 1.0 rg
+0.75 0.85 0.98 RG 0.8 w
+40 315 515 52 re B
+0.1 0.25 0.45 rg
+BT /F2 9 Tf 52 350 Td (PERNYATAAN PENGESAHAN SERAH TERIMA \(HANDOVER\):) Tj ET
+BT /F1 8.5 Tf 52 336 Td (Dengan diterbitkannya Project Charter ini, proyek dinyatakan resmi terdaftar \(REGISTERED\) di dalam) Tj ET
+BT /F1 8.5 Tf 52 324 Td (sistem ERP PT Anaheim Nimbus Universal dan wewenang pelaksanaan diserahkan kepada Project Manager.) Tj ET
+0.90 0.92 0.95 RG 0.7 w
+40 175 245 115 re S
+0.39 0.45 0.55 rg
+BT /F1 8.5 Tf 55 272 Td (Diserahkan oleh \(Inisiator Komersial\):) Tj ET
+0.06 0.46 0.43 rg
+BT /F2 8 Tf 55 230 Td ([ TERTANDA SECARA DIGITAL - SISTEM ERP ]) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 10 Tf 55 198 Td (Account Manager) Tj ET
+0.39 0.45 0.55 rg
+BT /F1 8 Tf 55 185 Td (Account Manager \(AM\)) Tj ET
+0.90 0.92 0.95 RG 0.7 w
+310 175 245 115 re S
+0.39 0.45 0.55 rg
+BT /F1 8.5 Tf 325 272 Td (Diterima & Disahkan oleh \(Pelaksana\):) Tj ET
+0.06 0.46 0.43 rg
+BT /F2 8 Tf 325 230 Td ([ DISETUJUI & DIREKONSILIASI - PM ]) Tj ET
+0.06 0.09 0.16 rg
+BT /F2 10 Tf 325 198 Td (Sandy Walsh) Tj ET
+0.39 0.45 0.55 rg
+BT /F1 8 Tf 325 185 Td (Project Manager \(PM\)) Tj ET
+0.85 0.88 0.92 RG 0.5 w 40 70 m 555 70 l S
+0.55 0.60 0.68 rg
+BT /F1 8 Tf 40 55 Td (Dicetak otomatis oleh Modul D-1 \(Project Intake\) - PT Anaheim Nimbus Universal pada 15 Desember 2026) Tj ET
+BT /F2 8 Tf 485 55 Td (Halaman 1 / 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4990
+%%EOF

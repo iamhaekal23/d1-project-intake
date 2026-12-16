@@ -1,0 +1,43 @@
+Tag Rilis : minggu-11-demo
+Commit SHA: 2b2a0b6e10fa7368a886dc0ada8a0cfd1fff39e1
+Waktu Uji : 2026-12-15T16:15:54+07:00
+
+
+> d1-project-intake@0.3.0 test:contracts
+> node scripts/verify-m11-contracts.js
+
+========================================================================
+UJI KONTRAK API & PEMERIKSAAN HAK AKSES MINGGU 11 — MODUL D-1
+========================================================================
+[Seed D-1] Mode --reset aktif: mengosongkan tabel uji...
+✓ [Seed D-1] Selesai (idempotent): 4 proyek (PM: Sandy Walsh F-2) + 9 log audit 8 elemen tersinkron.
+
+Token AM Tersamar : eyJhbGciOi...62Q4x8
+Token PM Tersamar : eyJhbGciOi...Zy2xBY
+
+--- RINGKASAN UJI KONTRAK API (CT-01 s.d. CT-08) ---
+┌─────────┬─────────┬────────────────────────────────────────────────┬──────────────────────────────────────┬─────────────────────────────────────────┬─────────┐
+│ (index) │ id      │ endpoint                                       │ ok                                   │ fail                                    │ status  │
+├─────────┼─────────┼────────────────────────────────────────────────┼──────────────────────────────────────┼─────────────────────────────────────────┼─────────┤
+│ 0       │ 'CT-01' │ 'GET /api/v1/health'                           │ '200 (DB connected)'                 │ '503 (DB down)'                         │ 'LULUS' │
+│ 1       │ 'CT-02' │ 'GET /api/v1/auth/session'                     │ '200 (F1_LIVE_API)'                  │ '401 (tanpa/palsu/expired/demo)'        │ 'LULUS' │
+│ 2       │ 'CT-03' │ 'GET /api/v1/projects & /{id}'                 │ '200 (kanonis bebas nominal)'        │ '400 (non-UUID), 401, 404'              │ 'LULUS' │
+│ 3       │ 'CT-04' │ 'POST/PUT /api/v1/projects'                    │ '201/200 (AM -> DRAFT)'              │ '400 (validasi), 403 (PM)'              │ 'LULUS' │
+│ 4       │ 'CT-05' │ 'PUT /projects/{id} & PATCH /documents-status' │ '200 (WI-01=true, poReceived=false)' │ '400 (body kosong), 403 (PM ubah draf)' │ 'LULUS' │
+│ 5       │ 'CT-06' │ 'POST /handover, /reject, /approve'            │ '200 (REGISTERED kode 202602)'       │ '400 (<20 kar), 403 (salah peran), 409' │ 'LULUS' │
+│ 6       │ 'CT-07' │ 'GET /projects/{id}/charter'                   │ '200 (application/pdf %PDF-1.4)'     │ '401, 404, 400 (belum REGISTERED)'      │ 'LULUS' │
+│ 7       │ 'CT-08' │ 'DELETE /projects/{id} & /audit-logs'          │ '200 (hapus DRAFT & baca audit)'     │ '400 (non-DRAFT), 403 (PM / IMMUTABLE)' │ 'LULUS' │
+└─────────┴─────────┴────────────────────────────────────────────────┴──────────────────────────────────────┴─────────────────────────────────────────┴─────────┘
+
+--- MATRIKS PEMERIKSAAN HAK AKSES (RBAC) ---
+┌─────────┬─────────────────────────────────┬────────────────────────────────────────────────┬───────────────────────────────────────────────┬─────────┐
+│ (index) │ fitur                           │ diizinkan                                      │ ditolak                                       │ hasil   │
+├─────────┼─────────────────────────────────┼────────────────────────────────────────────────┼───────────────────────────────────────────────┼─────────┤
+│ 0       │ 'FM-01 (Sesi & JWT)'            │ 'AM & PM (JWT HS256 sah -> 200)'               │ 'Anonim, JWT palsu/expired, token-coo -> 401' │ 'LULUS' │
+│ 1       │ 'FM-02 (Draf Proyek)'           │ 'AM -> 201 Created (DRAFT)'                    │ 'PM -> 403 FORBIDDEN_ROLE'                    │ 'LULUS' │
+│ 2       │ 'FM-03 (WI-01 & PO)'            │ 'AM -> 200 OK'                                 │ 'PM ubah draf -> 403 FORBIDDEN_ROLE'          │ 'LULUS' │
+│ 3       │ 'FM-04 (Handover & Approve)'    │ 'AM handover -> 200; PM reject/approve -> 200' │ 'PM handover -> 403; AM approve -> 403'       │ 'LULUS' │
+│ 4       │ 'FM-05 & FM-06 (Audit & Hapus)' │ 'AM hapus DRAFT -> 200; Baca audit -> 200'     │ 'PM hapus -> 403; PUT/DELETE audit -> 403'    │ 'LULUS' │
+└─────────┴─────────────────────────────────┴────────────────────────────────────────────────┴───────────────────────────────────────────────┴─────────┘
+[Seed D-1] Mode --reset aktif: mengosongkan tabel uji...
+✓ [Seed D-1] Selesai (idempotent): 4 proyek (PM: Sandy Walsh F-2) + 9 log audit 8 elemen tersinkron.

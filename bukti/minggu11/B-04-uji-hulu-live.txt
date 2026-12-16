@@ -1,0 +1,123 @@
+=== [B-04] UJI KONTRAK HULU NYATA (F-1, F-2, F-6 -> D-1) ===
+Tag Rilis : minggu-11-demo
+Commit SHA: 2b2a0b6e10fa7368a886dc0ada8a0cfd1fff39e1
+Waktu Uji : 2026-12-15 16:27:27 WIB
+
+--- 1a) POST /api/v1/auth/login (AM live F-1, strictF1=true) ---
+{"token":"eyJhbGciOiJIUzI...[MASKED]","accessToken":"eyJhbGciOiJIUzI...[MASKED]","tokenType":"Bearer","expiresIn":3600,"authMode":"F1_LIVE_API","isDemo":false,"source":"F1_LIVE_API","user":{"akunId":"01929b4a-d456-72aa-8c67-5f6a708192a3","employeeId":null,"namaLengkap":"Account Manager","email":"account.manager@anaheimnimbus.co.id","peran":"AM","roleCode":"AM"},"correlationId":"m11-hulu-f1-am-001"}
+
+--- 1b) POST /api/v1/auth/login (PM live F-1: pm.uji, strictF1=true) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f1-pm-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 745
+ETag: W/"2e9-YDAYNKg0cOnFTiFWclyIXP21Pm8"
+Date: Tue, 15 Dec 2026 09:27:30 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"token":"eyJhbGciOiJIUzI...[MASKED]","accessToken":"eyJhbGciOiJIUzI...[MASKED]","tokenType":"Bearer","expiresIn":3600,"authMode":"F1_LIVE_API","isDemo":false,"source":"F1_LIVE_API","user":{"akunId":"01929b4a-e567-73bb-8c78-6a7b8c9d0e14","employeeId":null,"namaLengkap":"PM Uji","email":"pm.uji","peran":"PM","roleCode":"PM"},"correlationId":"m11-hulu-f1-pm-001"}
+
+--- 1c) POST /api/v1/auth/login (sandi salah -> 401) ---
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f1-401-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 164
+ETag: W/"a4-Pmwj43cDBJLKLb1Jz2aMGJHTy2o"
+Date: Tue, 15 Dec 2026 09:27:31 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":"INVALID_CREDENTIALS","message":"Email/username atau password salah.","authMode":"F1_LIVE_API","source":"F1_LIVE_API","correlationId":"m11-hulu-f1-401-001"}
+
+--- 2a) GET /api/v1/referensi/sdm (200 OK, F2_LIVE_API) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f2-ok-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 6752
+ETag: W/"1a60-PfngoAV8xzKd+/4lvEtz3ISS+fE"
+Date: Tue, 15 Dec 2026 09:27:31 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"items":[{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a90","nomorPegawai":"SDM-2026-001","namaLengkap":"Sandy Walsh","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b10","namaJabatan":"Project Manager","statusKerja":"Karyawan"},{"employeeId":"01a1598a-6356-7933-8239-589944b35d30","nomorPegawai":"SDM-2026-002","namaLengkap":"Rina Maharani","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b11","namaJabatan":"Junior Programmer","statusKerja":"Kontrak"},{"employeeId":"01a1598a-7777-7933-8239-589944b35d31","nomorPegawai":"SDM-2026-003","namaLengkap":"Bagus Pratama","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b13","namaJabatan":"IOT Technician","statusKerja":"Tenaga Ahli"},{"employeeId":"01a1598a-8888-7933-8239-589944b35d32","nomorPegawai":"SDM-2026-004","namaLengkap":"Dewi Lestari","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1a","namaJabatan":"Akuntansi","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9f","nomorPegawai":"SDM-2026-101","namaLengkap":"Super Admin","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1b","namaJabatan":"Administrasi","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a92","nomorPegawai":"SDM-2026-103","namaLengkap":"Dwi Saputra","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1b","namaJabatan":"Administrasi","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a93","nomorPegawai":"SDM-2026-104","namaLengkap":"Amaliyah","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b14","namaJabatan":"System Analyst","statusKerja":"Tenaga Ahli"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a95","nomorPegawai":"SDM-2026-106","namaLengkap":"Maelani","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b19","namaJabatan":"Technical Writer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a96","nomorPegawai":"SDM-2026-107","namaLengkap":"Amaliyah (Technical Lead)","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b22","namaJabatan":"Technical Lead","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a97","nomorPegawai":"SDM-2026-108","namaLengkap":"Account Manager","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b21","namaJabatan":"Account Manager","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a98","nomorPegawai":"SDM-2026-109","namaLengkap":"PM Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b10","namaJabatan":"Project Manager","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a99","nomorPegawai":"SDM-2026-110","namaLengkap":"CEO Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1d","namaJabatan":"Chief Executive Officer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9a","nomorPegawai":"SDM-2026-111","namaLengkap":"CTO Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1f","namaJabatan":"Chief Technology Officer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9b","nomorPegawai":"SDM-2026-112","namaLengkap":"CFO Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b20","namaJabatan":"Chief Finance Officer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9c","nomorPegawai":"SDM-2026-113","namaLengkap":"Service Account F-4","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1b","namaJabatan":"Administrasi","statusKerja":"Karyawan"}],"data":[{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a90","nomorPegawai":"SDM-2026-001","namaLengkap":"Sandy Walsh","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b10","namaJabatan":"Project Manager","statusKerja":"Karyawan"},{"employeeId":"01a1598a-6356-7933-8239-589944b35d30","nomorPegawai":"SDM-2026-002","namaLengkap":"Rina Maharani","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b11","namaJabatan":"Junior Programmer","statusKerja":"Kontrak"},{"employeeId":"01a1598a-7777-7933-8239-589944b35d31","nomorPegawai":"SDM-2026-003","namaLengkap":"Bagus Pratama","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b13","namaJabatan":"IOT Technician","statusKerja":"Tenaga Ahli"},{"employeeId":"01a1598a-8888-7933-8239-589944b35d32","nomorPegawai":"SDM-2026-004","namaLengkap":"Dewi Lestari","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1a","namaJabatan":"Akuntansi","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9f","nomorPegawai":"SDM-2026-101","namaLengkap":"Super Admin","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1b","namaJabatan":"Administrasi","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a92","nomorPegawai":"SDM-2026-103","namaLengkap":"Dwi Saputra","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1b","namaJabatan":"Administrasi","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a93","nomorPegawai":"SDM-2026-104","namaLengkap":"Amaliyah","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b14","namaJabatan":"System Analyst","statusKerja":"Tenaga Ahli"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a95","nomorPegawai":"SDM-2026-106","namaLengkap":"Maelani","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b19","namaJabatan":"Technical Writer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a96","nomorPegawai":"SDM-2026-107","namaLengkap":"Amaliyah (Technical Lead)","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b22","namaJabatan":"Technical Lead","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a97","nomorPegawai":"SDM-2026-108","namaLengkap":"Account Manager","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b21","namaJabatan":"Account Manager","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a98","nomorPegawai":"SDM-2026-109","namaLengkap":"PM Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b10","namaJabatan":"Project Manager","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a99","nomorPegawai":"SDM-2026-110","namaLengkap":"CEO Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1d","namaJabatan":"Chief Executive Officer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9a","nomorPegawai":"SDM-2026-111","namaLengkap":"CTO Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1f","namaJabatan":"Chief Technology Officer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9b","nomorPegawai":"SDM-2026-112","namaLengkap":"CFO Uji","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b20","namaJabatan":"Chief Finance Officer","statusKerja":"Karyawan"},{"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a9c","nomorPegawai":"SDM-2026-113","namaLengkap":"Service Account F-4","jabatanId":"01929b4a-83a1-7d55-8b12-9f7c2e4a6b1b","namaJabatan":"Administrasi","statusKerja":"Karyawan"}],"total":15,"source":"F2_LIVE_API","upstreamStatus":200,"correlationId":"m11-hulu-f2-ok-001"}
+--- 2b) GET /api/v1/referensi/sdm?strictF2=true tanpa token (401) ---
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f2-401-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 167
+ETag: W/"a7-YZGC1hBIeDQbK2tFGGEu0ufwxgA"
+Date: Tue, 15 Dec 2026 09:27:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":"F2_UPSTREAM_REJECTED","message":"Sesi berakhir atau token tidak ditemukan.","upstreamStatus":401,"source":"F2_LIVE_API","correlationId":"m11-hulu-f2-401-001"}
+
+--- 3a) GET /api/v1/clients?status=active (200 OK, F6_LIVE_API) ---
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f6-ok-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 1314
+ETag: W/"522-WB7rPRNqdX25342h3a2OAg05Xs8"
+Date: Tue, 15 Dec 2026 09:27:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"data":[{"f6Id":"01a27532-6221-7396-a32e-74004bc3eea2","clientId":"CLI-002","code":"CLI-002","name":"CV Sinar Abadi","city":"Bandung","email":"kontak@sinarabadi.co.id","status":"active","source":"F6_CRM"},{"f6Id":"01a27532-61af-713d-b261-e8cd4bf22f6e","clientId":"CLI-001","code":"CLI-001","name":"PT Maju Jaya","city":"Bandung","email":"info@majujaya.co.id","status":"active","source":"F6_CRM"},{"f6Id":"01a27532-6228-73a3-8a2c-8452d8a12817","clientId":"CLI-003","code":"CLI-003","name":"PT Nusantara Tech","city":"Jakarta","email":"hello@nusantaratech.id","status":"active","source":"F6_CRM"}],"items":[{"f6Id":"01a27532-6221-7396-a32e-74004bc3eea2","clientId":"CLI-002","code":"CLI-002","name":"CV Sinar Abadi","city":"Bandung","email":"kontak@sinarabadi.co.id","status":"active","source":"F6_CRM"},{"f6Id":"01a27532-61af-713d-b261-e8cd4bf22f6e","clientId":"CLI-001","code":"CLI-001","name":"PT Maju Jaya","city":"Bandung","email":"info@majujaya.co.id","status":"active","source":"F6_CRM"},{"f6Id":"01a27532-6228-73a3-8a2c-8452d8a12817","clientId":"CLI-003","code":"CLI-003","name":"PT Nusantara Tech","city":"Jakarta","email":"hello@nusantaratech.id","status":"active","source":"F6_CRM"}],"meta":{"page":1,"limit":50,"total":3},"source":"F6_LIVE_API","upstreamStatus":200,"correlationId":"m11-hulu-f6-ok-001"}
+--- 3b) GET /api/v1/clients?strictF6=true tanpa token (401) ---
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f6-401-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 135
+ETag: W/"87-tZp5CRoKu49DGu+86WLpgNnpuoo"
+Date: Tue, 15 Dec 2026 09:27:36 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"code":"INVALID_TOKEN","message":"Token tidak ada.","upstreamStatus":401,"source":"F6_LIVE_API","correlationId":"m11-hulu-f6-401-001"}
+--- 3c) GET /api/v1/clients/CLI-999-TIDAK-ADA (404) ---
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+X-Correlation-Id: m11-hulu-f6-404-001
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 169
+ETag: W/"a9-PmJnmVND/KRsfyDm0wNiOzHr4wY"
+Date: Tue, 15 Dec 2026 09:27:37 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":{"code":"CLIENT_NOT_FOUND","message":"Klien tidak ditemukan.","details":null},"source":"F6_LIVE_API","upstreamStatus":404,"correlationId":"m11-hulu-f6-404-001"}
