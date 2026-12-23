@@ -1,0 +1,39 @@
+=== PROYEK KANONIS 202603 (HARAPAN: 200 OK, poReceived: true, TANPA indicativeValue & auditLogs) ===
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+Cache-Control: public, max-age=0, must-revalidate
+Content-Length: 554
+Content-Type: application/json; charset=utf-8
+Date: Mon, 21 Dec 2026 14:31:31 GMT
+Etag: W/"22a-nyQ24Rec6msOtj+n76Qq6BSIolo"
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+X-Correlation-Id: uat05-kanonis-202603
+X-Powered-By: Express
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+X-Vercel-Cache: BYPASS
+X-Vercel-Id: sin1::iad1::p7wpm-1797863491167-32aa26aa2a3a
+
+{"projectId":"01a2985a-ed78-73c3-be29-dde2d4098638","canonicalCode":"202603","projectName":"UAT M12 Proyek Transaksi PO Lengkap","clientId":"CLI-001","clientName":"PT Maju Jaya","amEmployeeId":"01929b4a-d456-72aa-8c67-5f6a708192a3","amName":"Pengguna F-1","pmEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","pmName":"Sandy Walsh","startDate":"2026-12-22","targetEndDate":"2027-06-30","documentsComplete":true,"poReceived":true,"status":"REGISTERED","active":true,"createdAt":"2026-12-21T18:27:07.659+07:00","updatedAt":"2026-12-21T18:45:26.493+07:00"}
+
+=== PROYEK KANONIS 202602 (HARAPAN: 200 OK, poReceived: false, TANPA indicativeValue & auditLogs) ===
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Correlation-Id,X-Service-Name,X-Service-Version
+Cache-Control: public, max-age=0, must-revalidate
+Content-Length: 545
+Content-Type: application/json; charset=utf-8
+Date: Mon, 21 Dec 2026 14:31:32 GMT
+Etag: W/"221-fZ+uKierx7Docoq8XHGBq5Zzp7Q"
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+X-Correlation-Id: uat05-kanonis-202602
+X-Powered-By: Express
+X-Service-Name: d1-project-intake
+X-Service-Version: 0.3.0
+X-Vercel-Cache: BYPASS
+X-Vercel-Id: sin1::iad1::s9pgl-1797863491881-419110e71a62
+
+{"projectId":"01a2985a-f861-7ad1-a223-695463ed5654","canonicalCode":"202602","projectName":"UAT M12 Proyek Tanpa PO","clientId":"CLI-002","clientName":"CV Sinar Abadi","amEmployeeId":"01929b4a-d456-72aa-8c67-5f6a708192a3","amName":"Pengguna F-1","pmEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","pmName":"Sandy Walsh","startDate":"2026-12-22","targetEndDate":"2027-06-30","documentsComplete":true,"poReceived":false,"status":"REGISTERED","active":true,"createdAt":"2026-12-21T18:27:09.927+07:00","updatedAt":"2026-12-21T18:43:09.293+07:00"}
