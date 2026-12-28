@@ -16,6 +16,11 @@ const F2_PM_SANDY = {
   name: 'Sandy Walsh'
 };
 
+const F2_PM_UJI = {
+  employeeId: '01929b4a-5f10-7a22-9d44-3c8f1b2e7a98', // SDM-2026-109 (PM Uji - Project Manager F-2, sinkron akun F-1 pm.uji)
+  name: 'PM Uji'
+};
+
 // 2. Referensi Akun Autentikasi (F-1: seed/seed-accounts.json) — khusus pelaku login di Audit Log
 const F1_AUTH_AM = {
   accountId: '01929b4a-d456-72aa-8c67-5f6a708192a3', // account.manager (roleCode: AM)
@@ -24,7 +29,7 @@ const F1_AUTH_AM = {
 
 const F1_AUTH_PM = {
   accountId: '01929b4a-e567-73bb-8c78-6a7b8c9d0e14', // pm.uji (roleCode: PM)
-  name: 'Sandy Walsh'
+  name: 'PM Uji'
 };
 
 // 3. Referensi Klien Aktif (F-6: database/seeders/ClientSeeder.php)
@@ -44,8 +49,8 @@ const SEED_PROJECTS = [
     clientName: F6_CLIENTS.CLI_001.clientName,
     amEmployeeId: F2_AM.employeeId,
     amName: F2_AM.name,
-    pmEmployeeId: F2_PM_SANDY.employeeId,
-    pmName: F2_PM_SANDY.name,
+    pmEmployeeId: F2_PM_UJI.employeeId,
+    pmName: F2_PM_UJI.name,
     startDate: '2026-03-01',
     targetEndDate: '2026-08-31',
     indicativeValue: 950000000,
@@ -74,7 +79,7 @@ const SEED_PROJECTS = [
         actorName: F1_AUTH_AM.name,
         actorRole: 'AM',
         action: 'HANDOVER',
-        details: `AM mengajukan berkas handover ke PM (${F2_PM_SANDY.name})`,
+        details: `AM mengajukan berkas handover ke PM (${F2_PM_UJI.name})`,
         beforeState: { status: 'DRAFT' },
         afterState: { status: 'UNDER_REVIEW' },
         correlationId: 'seed-202601-02',
@@ -86,7 +91,7 @@ const SEED_PROJECTS = [
         actorName: F1_AUTH_PM.name,
         actorRole: 'PM',
         action: 'APPROVE_HANDOVER',
-        details: `PM (${F2_PM_SANDY.name}) menyetujui handover. Kode resmi 202601 diterbitkan.`,
+        details: `PM (${F2_PM_UJI.name}) menyetujui handover. Kode resmi 202601 diterbitkan.`,
         beforeState: { status: 'UNDER_REVIEW', canonicalCode: null },
         afterState: { status: 'REGISTERED', canonicalCode: '202601', poReceived: true },
         correlationId: 'seed-202601-03',
@@ -293,7 +298,7 @@ async function main() {
     }
   }
 
-  console.log('✓ [Seed D-1] Selesai (idempotent): 4 proyek (PM: Sandy Walsh F-2) + 9 log audit 8 elemen tersinkron.');
+  console.log('✓ [Seed D-1] Selesai (idempotent): 4 proyek (PM: PM Uji untuk 202601 & Sandy Walsh F-2) + 9 log audit 8 elemen tersinkron.');
 }
 
 main()

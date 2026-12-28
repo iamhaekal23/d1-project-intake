@@ -138,11 +138,27 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
       });
     }
 
+    // F-1 mengembalikan 5xx (misal 503 Container is Sleeping / cold start SnapDeploy)
+    if (extRes.status >= 500) {
+      console.warn(`[D1 Integrasi] ✕ Server F-1 belum siap / cold start - HTTP ${extRes.status} [${req.correlationId}]`);
+      if (strictF1 === true || !isDemoTokensAllowed()) {
+        return res.status(503).json({
+          code: 'F1_SERVICE_UNAVAILABLE',
+          message: `Layanan autentikasi F-1 (${F1_BASE}) sedang tidak tersedia atau sedang cold start (HTTP ${extRes.status}).`,
+          upstreamStatus: extRes.status,
+          source: 'F1_LIVE_API',
+          correlationId: req.correlationId
+        });
+      }
+      throw new Error(`F-1 mengembalikan HTTP ${extRes.status}`);
+    }
+
     // F-1 ONLINE tetapi menolak kredensial (401/403/400): JANGAN jatuh ke fallback demo!
     console.warn(`[D1 Integrasi] ✕ F-1 menolak login (${usernameOrEmail}) - HTTP ${extRes.status} [${req.correlationId}]`);
     return res.status(extRes.status).json({
       code: data.code || 'F1_AUTH_REJECTED',
       message: data.message || 'Kredensial ditolak oleh layanan autentikasi F-1.',
+      upstreamStatus: extRes.status,
       authMode: 'F1_LIVE_API',
       source: 'F1_LIVE_API',
       correlationId: req.correlationId
