@@ -18,6 +18,32 @@ function maskToken(token) {
   return `${token.slice(0, 6)}...${token.slice(-4)}`;
 }
 
+const KNOWN_F1_ACCOUNT_NAMES = {
+  '01929b4a-d456-72aa-8c67-5f6a708192a3': 'Account Manager',
+  '01929b4a-e567-73bb-8c78-6a7b8c9d0e14': 'PM Uji'
+};
+
+function resolveF1ActorName(jwtPayload, normalizedRole) {
+  const explicitName =
+    jwtPayload.fullName ||
+    jwtPayload.namaLengkap ||
+    jwtPayload.name ||
+    jwtPayload.username ||
+    jwtPayload.email;
+  if (explicitName && String(explicitName).trim()) {
+    return String(explicitName).trim();
+  }
+  const accountId = String(jwtPayload.accountId || jwtPayload.sub || jwtPayload.userId || '').trim();
+  if (accountId && KNOWN_F1_ACCOUNT_NAMES[accountId]) {
+    return KNOWN_F1_ACCOUNT_NAMES[accountId];
+  }
+  if (normalizedRole === 'AM') return 'Account Manager';
+  if (normalizedRole === 'PM') return 'Project Manager';
+  if (normalizedRole === 'ADMIN') return 'Administrator';
+  if (normalizedRole === 'AUDITOR') return 'Auditor';
+  return 'Pengguna F-1';
+}
+
 function normalizeRole(roleCode) {
   if (!roleCode) return 'UNKNOWN';
   const upper = String(roleCode).trim().toUpperCase();
@@ -147,11 +173,12 @@ function authContext(req, res, next) {
       const jwtResult = verifyF1Jwt(token);
       if (jwtResult.valid) {
         const jwtPayload = jwtResult.payload;
+        const normalizedRole = normalizeRole(jwtPayload.roleCode || jwtPayload.role || 'AM');
         req.actor = {
           actorUserId: String(jwtPayload.accountId || jwtPayload.sub || jwtPayload.userId || 'F1-USER'),
           employeeId: jwtPayload.employeeId || null,
-          actorName: String(jwtPayload.name || jwtPayload.username || jwtPayload.email || 'Pengguna F-1'),
-          actorRole: normalizeRole(jwtPayload.roleCode || jwtPayload.role || 'AM'),
+          actorName: resolveF1ActorName(jwtPayload, normalizedRole),
+          actorRole: normalizedRole,
           rawRoleCode: String(jwtPayload.roleCode || jwtPayload.role || 'AM'),
           email: jwtPayload.email || null,
           authMode: 'F1_LIVE_API'

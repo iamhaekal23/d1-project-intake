@@ -256,7 +256,7 @@ router.get('/auth/session', (req, res) => {
 // 2. ROUTE ADAPTER F2: REFERENSI SDM / PM (MENERUSKAN BEARER TOKEN JWT F-1)
 // ============================================================================
 const handleF2Employees = asyncHandler(async (req, res) => {
-  const strictF2 = String(req.query.strictF2 || '').toLowerCase() === 'true';
+  const strictF2 = !isDemoTokensAllowed() || String(req.query.strictF2 || '').toLowerCase() === 'true';
   const jwtToken = extractBearerJwt(req);
 
   let upstreamStatus = null;
@@ -303,6 +303,16 @@ const handleF2Employees = asyncHandler(async (req, res) => {
           correlationId: req.correlationId
         });
       }
+      if (strictF2) {
+        return res.json({
+          items: [],
+          data: [],
+          total: 0,
+          source: 'F2_LIVE_API',
+          upstreamStatus,
+          correlationId: req.correlationId
+        });
+      }
       fallbackReason = 'Server F-2 merespons 200 OK tetapi daftar SDM kosong';
     } else {
       const errMsg = result?.message || `HTTP ${extRes.status}`;
@@ -321,9 +331,9 @@ const handleF2Employees = asyncHandler(async (req, res) => {
     }
   } catch (err) {
     fallbackReason = `Server F-2 tidak terjangkau (${err.message})`;
-    console.warn(`[D1 Integrasi] ${fallbackReason}. Mengaktifkan fallback lokal.`);
 
     if (strictF2) {
+      console.warn(`[D1 Integrasi] ✕ ${fallbackReason}. Mode strict aktif: mengembalikan 503 tanpa fallback lokal. [${req.correlationId}]`);
       return res.status(503).json({
         code: 'F2_SERVICE_UNAVAILABLE',
         message: `Layanan F-2 (${F2_BASE}) tidak dapat dihubungi.`,
@@ -331,6 +341,7 @@ const handleF2Employees = asyncHandler(async (req, res) => {
         correlationId: req.correlationId
       });
     }
+    console.warn(`[D1 Integrasi] ${fallbackReason}. Mengaktifkan fallback lokal.`);
   }
 
   return res.json({
@@ -352,7 +363,7 @@ router.get('/employees', handleF2Employees);
 // 3A. ROUTE ADAPTER F6: MASTER KLIEN (MENERUSKAN BEARER TOKEN JWT F-1)
 // ============================================================================
 router.get('/clients', asyncHandler(async (req, res) => {
-  const strictF6 = String(req.query.strictF6 || '').toLowerCase() === 'true';
+  const strictF6 = !isDemoTokensAllowed() || String(req.query.strictF6 || '').toLowerCase() === 'true';
   const statusQuery = req.query.status || 'active';
   const jwtToken = extractBearerJwt(req);
 
@@ -412,9 +423,9 @@ router.get('/clients', asyncHandler(async (req, res) => {
     }
   } catch (err) {
     fallbackReason = `Server F-6 tidak terjangkau (${err.message})`;
-    console.warn(`[D1 Integrasi] ${fallbackReason}. Mengaktifkan fallback lokal.`);
 
     if (strictF6) {
+      console.warn(`[D1 Integrasi] ✕ ${fallbackReason}. Mode strict aktif: mengembalikan 503 tanpa fallback lokal. [${req.correlationId}]`);
       return res.status(503).json({
         code: 'F6_SERVICE_UNAVAILABLE',
         message: `Layanan F-6 (${F6_BASE}) tidak dapat dihubungi.`,
@@ -422,6 +433,7 @@ router.get('/clients', asyncHandler(async (req, res) => {
         correlationId: req.correlationId
       });
     }
+    console.warn(`[D1 Integrasi] ${fallbackReason}. Mengaktifkan fallback lokal.`);
   }
 
   const tempClients = await prisma.temporaryClient.findMany({
