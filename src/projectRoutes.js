@@ -21,7 +21,7 @@ router.use(projectDraftRoutes);
 router.use(projectHandoverRoutes);
 
 // 1. GET /api/v1/projects - Koleksi Proyek (Paging Konsumen E-2 & Dasbor D-1)
-router.get('/projects', async (req, res, next) => {
+router.get('/projects', requireAuth, async (req, res, next) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, parseInt(req.query.limit, 10) || 3);
@@ -46,15 +46,11 @@ router.get('/projects', async (req, res, next) => {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { createdAt: 'desc' },
-        include: { auditLogs: { orderBy: { timestamp: 'desc' } } }
+        orderBy: { createdAt: 'desc' }
       })
     ]);
 
-    const formatted = rawProjects.map((p) => ({
-      ...p,
-      auditLogs: (p.auditLogs || []).map(formatAuditForUi)
-    }));
+    const formatted = rawProjects.map(toCanonicalProjectResponse);
 
     return res.json({
       data: formatted,
