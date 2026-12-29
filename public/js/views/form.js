@@ -32,24 +32,17 @@ export const FormView = {
       const pmSelect = document.getElementById('pmSelect');
       if (pmSelect) {
         // Saring khusus personil yang memiliki jabatan Project Manager (mengecualikan Junior Programmer)
+        // Saring khusus pegawai berjabatan Project Manager dari F-2 (termasuk Sandy Walsh & PM Uji)
         const pmEmployees = this.employeesList.filter(emp => {
-          const title = (emp.namaJabatan || emp.jobTitle || '').toLowerCase();
+          const title = (emp.namaJabatan || emp.jabatan || emp.jobTitle || '').toLowerCase();
           return (
             title.includes('project manager') ||
             title.includes('manajer proyek') ||
-            title.includes('pm')
+            /\bpm\b/.test(title)
           ) && !title.includes('junior');
         });
 
-        // Prioritaskan SDM PM asli F-2 (mis. Sandy Walsh) dan saring entri akun uji F-1 ("PM Uji")
-        const realF2Pms = pmEmployees.filter(emp => {
-          const nama = (emp.namaLengkap || emp.name || '').toLowerCase();
-          return !nama.includes('pm uji');
-        });
-
-        const targetPmList = realF2Pms.length > 0
-          ? realF2Pms
-          : (pmEmployees.length > 0 ? pmEmployees : this.employeesList);
+        const targetPmList = pmEmployees.length > 0 ? pmEmployees : this.employeesList;
 
         if (targetPmList.length === 0) {
           pmSelect.innerHTML = '<option value="">-- Tidak ada PM tersedia --</option>';
