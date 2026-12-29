@@ -1,0 +1,14 @@
+=== [B-02] DIAGNOSIS HTTP 429 CLOUDFLARE PADA F-2 (RENDER) ===
+Waktu  : 2026-12-29 14:29:50 WIB
+Target : https://ppl-f2-sdm.onrender.com
+
+1. GET / -> HTTP 200 | server: cloudflare | cf-ray: a717189ddc4cef6c-SIN
+   Body: <!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERP PT Anahei
+
+2. GET /api/v1/sdm -> HTTP 401 | server: cloudflare | cf-ray: a717189eae44ef6c-SIN
+   Body: {"code":401,"message":"Sesi berakhir atau token tidak ditemukan."}

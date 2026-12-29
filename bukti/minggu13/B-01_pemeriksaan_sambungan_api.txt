@@ -1,0 +1,27 @@
+=== [B-01] PEMERIKSAAN SAMBUNGAN API MINGGU 13 (D-1) ===
+Waktu      : 2026-12-29 14:03:05 WIB
+Commit SHA : 40c2e8857a626e64145d96dde1eae796e87551e3
+Base URL   : https://d1-project-intake.vercel.app/api/v1
+
+--- 1. MODE DEMO (API NYATA TANPA MOCK/FALLBACK) ---
+1a. GET /health -> 200 | db: connected | allowDemoTokens: false
+1b. POST /auth/login (AM F-1 Live) -> 200 | source: F1_LIVE_API | user: Account Manager
+1c. POST /auth/login (PM F-1 Live) -> 200 | source: F1_LIVE_API | user: PM Uji
+1d. GET /referensi/sdm (F-2 Live) -> 429 | source: F2_LIVE_API | total: undefined | PM Uji cocok: false
+1e. GET /clients (F-6 Live) -> 200 | source: F6_LIVE_API | total: 5 | CLI-001 cocok: true
+
+--- 2. ID DAN STATUS (PROYEK ACUAN 202601 & PEMBANDING ...4002) ---
+2a. GET /projects/...4567 (202601) -> 200 {"canonicalCode":"202601","clientId":"CLI-001","pmEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a98","pmName":"PM Uji","status":"REGISTERED","active":true,"poReceived":true,"hasIndicativeValue":false,"hasAuditLogs":false,"updatedAt":"2026-12-28T20:59:18.712+07:00"}
+2b. GET /projects/...4002 (pembanding) -> 200 {"canonicalCode":null,"status":"UNDER_REVIEW","active":false,"poReceived":false}
+2c. GET /projects?page=1&limit=5 -> 200 | total: 6 | bebas indicativeValue: true | bebas auditLogs: true
+
+--- 3. HAK AKSES (AKUN BERHAK VS DITOLAK) ---
+3a. GET /projects tanpa token -> 401 | code: UNAUTHORIZED
+3b. GET /projects/...4567 token rusak -> 401 | code: UNAUTHORIZED
+3c. POST /auth/login akun nonaktif (icha.aprilia) -> 403 | code: ACCOUNT_INACTIVE
+3d. GET /auth/session -> AM: Account Manager (F1_LIVE_API) | PM: PM Uji (F1_LIVE_API)
+
+--- 4. SAAT LAYANAN GAGAL / INPUT SALAH / DATA KOSONG ---
+4a. Format ID salah -> 400 | code: INVALID_PROJECT_ID_FORMAT
+4b. Proyek tidak ditemukan -> 404 | code: PROJECT_NOT_FOUND
+4c. Data tersedia tetapi kosong -> 200 | total: 0 | data.length: 0

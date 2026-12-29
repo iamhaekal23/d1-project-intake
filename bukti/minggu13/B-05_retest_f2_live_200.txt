@@ -1,0 +1,7 @@
+=== [B-05] UJI ULANG PEMULIHAN F-2 LIVE (D-1 VERCEL -> F-2 RENDER) ===
+Waktu  : 2026-12-29 15:27:51 WIB
+HTTP         : 200
+Source       : F2_LIVE_API
+Total Pegawai: 17
+PM Uji (7a98): PM Uji (SDM-2026-109)
+Sandy  (7a01): Sandy Walsh (SDM-2026-001)

@@ -1,0 +1,15 @@
+=== [B-03] UJI ULANG F-2 LIVE, RBAC NEGATIF, PDF CHARTER, & AUDIT IMMUTABLE ===
+Waktu  : 2026-12-29 14:45:57 WIB
+Target : https://d1-project-intake.vercel.app/api/v1 
+
+1. Uji ulang GET /referensi/sdm (F-2 Live) -> 429 | source: F2_LIVE_API | total: F2_UPSTREAM_REJECTED | PM Uji (...7a98): false
+2. AM mencoba approve ...4002 -> 403 | code: FORBIDDEN_ROLE
+3. PM approve ulang 202601 (REGISTERED) -> 409 | code: INVALID_STATUS_TRANSITION
+4. AM mencoba hapus 202601 (non-DRAFT) -> 400 | code: CANNOT_DELETE_ACTIVE_PROJECT
+5. Unduh PDF Charter 202601 -> 200 | type: application/pdf | size: 5184 bytes
+6. GET /audit-logs?limit=3 -> 200 | jumlah: 3 | aktor terbaru: Account Manager (DELETE_DRAFT)
+7. DELETE /audit-logs/{eventId} -> 403 | code: AUDIT_LOG_IMMUTABLE
+
+Verifikasi keadaan data setelah penolakan:
+• 202601 : REGISTERED | pmName: PM Uji | poReceived: true
+• ...4002: UNDER_REVIEW | active: false | poReceived: false
